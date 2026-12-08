@@ -25,7 +25,8 @@ production annuelle réelle de Serre-Ponçon, Génissiat, La Rance, Three Gorges
 
 | Adresse | Page |
 |---|---|
-| `#/` | **Centrale** : la centrale dans sa vallée (lac avec reflets, barrage, conduite, usine vitrée, transformateurs, poste, ligne). Repères numérotés cliquables, flux d'eau (cyan) et d'électricité (ambre) animés, chaîne d'énergie en bas, paramètres à gauche, production à droite. |
+| `#/` | **Centrale** (accueil) : le chemin de l'eau en une coupe, de gauche à droite (retenue, conduite forcée, turbine, alternateur, transformateur, ligne). Une seule valeur par étape dans la bande numérotée en dessous ; survoler une étape la met en évidence, cliquer ouvre sa page équipement. Bouton **Réglages** pour les paramètres du site. |
+| `#/3d` | **Vue 3D** : la centrale dans sa vallée (lac, barrage, conduite, usine, transformateurs, ligne), flux d'eau et d'électricité animés, paramètres et production. |
 | `#/startup` | **Démarrage** : un groupe Francis en coupe, en grand, et les 7 manœuvres de démarrage dans l'ordre (remplissage de la conduite, vanne de tête, ouverture des directrices, montée en vitesse, excitation, synchronisation au synchronoscope, prise de charge). La caméra suit chaque étape, les valeurs (tr/min, Hz, kV, MW) sont celles de la centrale choisie. |
 | `#/equipment/<élément>/<groupe>` | **Page équipement** (turbine, alternateur, transformateur, conduite, retenue, barrage, ligne) : grand modèle 3D en rotation, vue en coupe, jauges en direct, onglets Fiche / Calculs / Remplacer / Structure / Maintenance. L'onglet **Structure** permet de redimensionner la machine (diamètre de roue, chute de conception, calage, nombre de pôles, MVA, tensions) et compare avant / après ; un personnage de 1,75 m donne l'échelle. |
 | `#/simulation` | **Simulation** heure par heure : la vue 3D, le relevé, le graphique et le curseur avancent ensemble (lecture ×1 à ×48). |

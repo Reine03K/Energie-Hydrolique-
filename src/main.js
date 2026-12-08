@@ -15,8 +15,10 @@ import * as equipmentView from './views/equipmentView.js';
 import * as simulationView from './views/simulationView.js';
 import * as compareView from './views/compareView.js';
 import * as startupView from './views/startupView.js';
+import * as pathView from './views/pathView.js';
 
-defineRoute('/', plantView);
+defineRoute('/', pathView);
+defineRoute('/3d', plantView);
 defineRoute('/equipment/(\\w+)(?:/(\\d+))?', equipmentView);
 defineRoute('/simulation', simulationView);
 defineRoute('/compare', compareView);
@@ -34,22 +36,16 @@ function renderBar() {
   const lang = el('select', { class: 'lang', 'aria-label': t('ui.language'), onchange: (e) => { setLanguage(e.target.value); document.title = t('ui.title'); rerender(); renderBar(); } },
     Object.entries(LANGUAGES).map(([code, d]) => el('option', { value: code }, code.toUpperCase())));
   lang.value = getLanguage();
-  const [v, u] = splitP(r.delivered);
   fill(bar, 
     el('a', { href: '#/', class: 'brand' },
       el('span', { class: 'mark', 'aria-hidden': 'true', html: '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 5h18M3 5v14h18" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 15c2-3 4-3 6 0s4 3 6 0" fill="none" stroke="#4fc3e8" stroke-width="1.8"/><path d="M12 5v6" stroke="#f5a524" stroke-width="1.8"/></svg>' }),
       el('span', { class: 'brand-t' }, el('b', {}, 'HYDRO'), el('span', {}, 'SIM'))),
     el('div', { class: 'plant-pick' }, el('span', { class: 'eyebrow' }, t('ui.preset')), plant),
     el('nav', { class: 'mainnav' },
-      link('/', 'ui.navPlant', path === '/' || path.startsWith('/equipment')),
+      link('/', 'ui.navPlant', path === '/' || path === '/3d' || path.startsWith('/equipment')),
       link('/startup', 'ui.navStartup', path === '/startup'),
       link('/simulation', 'ui.navSim', path === '/simulation'),
       link('/compare', 'ui.navCompare', path === '/compare')),
-    el('div', { class: 'bar-live', title: t('ui.delivered') },
-      el('span', { class: 'dot ' + (r.delivered > 0 ? 'on' : '') }),
-      el('span', { class: 'eyebrow' }, t('ui.gridNow')),
-      el('b', {}, v, el('small', {}, ` ${u}`)),
-      el('span', { class: 'sep' }), el('span', { class: 'eyebrow' }, 'η'), el('b', {}, fmt(r.etaGlobal * 100, 1), el('small', {}, ' %'))),
     lang);
 }
 

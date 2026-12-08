@@ -380,3 +380,82 @@ canvas.selchart { width: 100%; height: min(62vh, 600px); display: block; margin-
 .cmp td:last-child { width: 64px; }
 .cmp tr.up td:last-child { color: var(--ok); }
 .cmp tr.down td:last-child { color: var(--bad); }
+
+/* ---------- home: the path of the water ---------- */
+.v-path { position: absolute; inset: 0; overflow-y: auto; display: grid; grid-template-rows: auto 1fr auto; padding: 28px 40px 28px; gap: 8px; }
+.pv-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'title kpi' 'actions kpi'; column-gap: 48px; row-gap: 16px; align-items: end; }
+.pv-title { grid-area: title; max-width: 640px; }
+.pv-kicker { font: 500 12px/1 var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.pv-title h1 { font: 600 36px/1.1 var(--sans); margin: 8px 0 10px; }
+.pv-lede { font: 16px/1.55 var(--text); color: var(--ink); opacity: 0.86; }
+.pv-kpi { grid-area: kpi; display: flex; gap: 36px; align-self: start; }
+.pv-kpi div { display: flex; flex-direction: column; gap: 4px; }
+.pv-kpi b { font: 500 34px/1 var(--mono); color: var(--ink); }
+.pv-kpi div:first-child b { color: var(--amber); }
+.pv-kpi small { font-size: 15px; color: var(--muted); }
+.pv-kpi span { font: 13px/1.2 var(--text); color: var(--muted); }
+.pv-actions { grid-area: actions; display: flex; gap: 10px; }
+.pv-btn { background: transparent; border: 1px solid var(--line-2); color: var(--ink); padding: 9px 16px; font: 500 14px/1 var(--text); }
+.pv-btn:hover { border-color: var(--ink); }
+.pv-btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pv-btn.primary:hover { opacity: 0.88; }
+
+.pv-figure { min-height: 0; display: flex; align-items: center; justify-content: center; }
+.pv-figure svg { width: 100%; height: auto; max-height: 64vh; display: block; }
+.pv-w0 { stop-color: var(--water); stop-opacity: 0.55; }
+.pv-w1 { stop-color: var(--water); stop-opacity: 0.22; }
+.pv-surface { stroke: var(--water); stroke-width: 2; }
+.pv-ground { fill: var(--panel-2); stroke: var(--line-2); stroke-width: 1.5; }
+.pv-river { fill: var(--water); opacity: 0.4; }
+.pv-dam path { fill: var(--dim); stroke: var(--muted); stroke-width: 1; }
+.pv-intake { fill: var(--bg); }
+.pv-pipe { fill: none; stroke: var(--muted); stroke-width: 12; stroke-linecap: round; }
+.pv-pipe-in { fill: none; stroke: var(--water); stroke-opacity: 0.35; stroke-width: 7; stroke-linecap: round; }
+.pv-flow { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 12; animation: pvflow var(--flow, 1.4s) linear infinite; }
+.pv-flow.water { stroke: var(--water); }
+.pv-flow.power { stroke: var(--amber); stroke-width: 2.5; }
+@keyframes pvflow { to { stroke-dashoffset: -28; } }
+.pv-house { fill: var(--bg); stroke: var(--muted); stroke-width: 1.5; }
+.pv-casing { fill: none; stroke: var(--water); stroke-width: 3; }
+.pv-turb path { fill: var(--ink); }
+.pv-turb { transform-box: fill-box; transform-origin: center; animation: pvspin var(--spin, 1.2s) linear infinite; }
+@keyframes pvspin { to { transform: rotate(360deg); } }
+.pv-shaft { stroke: var(--muted); stroke-width: 3; }
+.pv-gen { fill: var(--panel); stroke: var(--amber); stroke-width: 2; }
+.pv-tr { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+.pv-tr-fin { stroke: var(--line-2); stroke-width: 1.5; }
+.pv-tower { fill: none; stroke: var(--muted); stroke-width: 2; }
+.pv-cable { fill: none; stroke: var(--line-2); stroke-width: 1.5; }
+.pv-grid-label { font: 500 14px var(--text); fill: var(--ink); }
+.pv-dim line { stroke: var(--line-2); stroke-width: 1; stroke-dasharray: 4 5; }
+.pv-dim .pv-dim-arrow { stroke: var(--muted); stroke-dasharray: none; }
+.pv-head-mk { fill: var(--muted); }
+.pv-dim text { font: 13px var(--text); fill: var(--muted); }
+.pv-dim .pv-dim-v { font: 500 18px var(--mono); fill: var(--ink); }
+.pv-badge circle { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
+.pv-badge text { font: 600 13px var(--sans); fill: var(--ink); text-anchor: middle; }
+.pv-part { cursor: pointer; transition: opacity 120ms; }
+.pv-figure:has(.pv-part.lit) .pv-part:not(.lit) { opacity: 0.35; }
+.pv-figure.stopped .pv-flow, .pv-figure.stopped .pv-turb { animation-play-state: paused; opacity: 0.4; }
+
+.pv-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line-2); }
+.pv-steps li + li { border-left: 1px solid var(--line); }
+.pv-steps button { width: 100%; background: transparent; border: 0; text-align: left; padding: 14px 16px 12px; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; align-items: baseline; color: var(--ink); }
+.pv-steps button:hover, .pv-steps li.lit button { background: var(--panel); }
+.pv-n { grid-row: 1 / 4; display: grid; place-items: center; width: 24px; height: 24px; border: 1.5px solid var(--ink); border-radius: 50%; font: 600 12px var(--sans); }
+.pv-name { font: 500 13px var(--text); color: var(--muted); }
+.pv-steps b { font: 500 22px/1.1 var(--mono); }
+.pv-steps small { font: 12.5px var(--text); color: var(--muted); }
+
+.pv-drawer { visibility: hidden; position: fixed; top: var(--bar-h); right: 0; bottom: 0; width: 400px; max-width: 100%; background: var(--panel); border-left: 1px solid var(--line-2); transform: translateX(100%); transition: transform 200ms ease-out; z-index: 20; display: flex; flex-direction: column; }
+.pv-drawer.open { visibility: visible; transform: none; box-shadow: -24px 0 48px rgba(0, 0, 0, 0.25); }
+.pv-drawer > header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.pv-drawer h2 { font: 600 18px var(--sans); }
+.pv-close { background: transparent; border: 0; font-size: 24px; line-height: 1; color: var(--muted); }
+.pv-drawer-b { overflow-y: auto; padding: 16px 20px 24px; }
+@media (max-width: 900px) {
+  .v-path { padding: 18px 16px; }
+  .pv-head { grid-template-columns: 1fr; grid-template-areas: 'title' 'kpi' 'actions'; }
+  .pv-steps { grid-template-columns: repeat(2, 1fr); }
+  .pv-steps li:nth-child(odd) { border-left: 0; }
+}
