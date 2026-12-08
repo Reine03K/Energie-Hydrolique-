@@ -51,7 +51,7 @@ dans Blender par le script `blender/build_models.py` et exportés en glTF dans `
 Pour les regénérer (après une modification du script) :
 
 ```powershell
-& "C:\Program Files\Blender Foundation\Blender 5.3lender.exe" -b --factory-startup --python blender/build_models.py -- public/models
+& "C:\Program Files\Blender Foundation\Blender 5.3blender.exe" -b --factory-startup --python blender/build_models.py -- public/models
 ```
 
 Les pompes-turbines et Dériaz utilisent le modèle Francis, l'hélice le modèle Kaplan, la Turgo
