@@ -140,7 +140,7 @@ export default {
   materials: { steel: 'Welded steel', concrete: 'Concrete', ductile: 'Ductile iron', grp: 'GRP (fibreglass)', hdpe: 'HDPE', tunnel: 'Unlined rock tunnel' },
   strategies: {
     baseload: 'Base load (constant opening)',
-    peak: 'Peak hours (7-11 and 17-21)',
+    peak: 'Peaking: full at 7-11 and 17-21, remaining inflow turbined off-peak',
     runOfRiver: 'Follow the river flow',
     pumpedStorage: 'Pump at night, generate at peak',
     tidal: 'Tide: generate on the ebb',

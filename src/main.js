@@ -41,7 +41,7 @@ const state = {
   timeIndex: 0, playing: false, compareGroup: 0,
 };
 
-const scene = new PlantScene($('#viewport'), (sel) => { state.selection = sel; scene.highlight(sel); renderInfo(); });
+const scene = new PlantScene($('#viewport'), (sel) => { state.selection = sel; scene.highlight(sel); scene.focus(sel); renderInfo(); }, () => { if (state.config) schedule(); });
 
 function loadPreset(id) {
   const p = PRESETS.find((x) => x.id === id);
@@ -576,4 +576,11 @@ $('#play').addEventListener('click', () => {
 $('#lang-select').addEventListener('change', (e) => { setLanguage(e.target.value); renderAll(); });
 
 setLanguage(getLanguage());
-loadPreset(state.presetId);
+const params = new URLSearchParams(location.search);
+if (params.get('lang')) setLanguage(params.get('lang'));
+loadPreset(PRESETS.some((p) => p.id === params.get('plant')) ? params.get('plant') : state.presetId);
+if (params.get('select')) {
+  const [kind, group] = params.get('select').split(':');
+  state.selection = { kind, group: group != null ? +group : undefined };
+  setTimeout(() => { scene.highlight(state.selection); scene.focus(state.selection); renderInfo(); }, 1500);
+}

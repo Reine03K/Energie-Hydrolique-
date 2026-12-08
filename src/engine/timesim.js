@@ -51,7 +51,13 @@ export function simulate(config, catalog, opts) {
     if (strategy === 'baseload') {
       // keep configured openings
     } else if (strategy === 'peak') {
-      for (const g of turbineGroups) g.opening = isPeak ? (g.opening ?? 1) : 0;
+      // Peak hours: full configured opening. Off-peak: store just enough water to be full
+      // again at the next peak, and turbine the rest of the inflow instead of spilling it.
+      if (!isPeak) {
+        const nextPeak = hour < 7 ? 7 - hour : hour < 17 ? 17 - hour : 24 - hour + 7;
+        const refill = ((site.levelMax - level) * A) / (nextPeak * dt);
+        availableFlow = Math.max(0, Qin - refill);
+      }
     } else if (strategy === 'runOfRiver') {
       availableFlow = Qin;
     } else if (strategy === 'pumpedStorage') {

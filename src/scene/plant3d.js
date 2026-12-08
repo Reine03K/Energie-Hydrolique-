@@ -5,6 +5,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+// Detailed models built in Blender (blender/build_models.py). Families without a
+// dedicated model keep the procedural shape.
+const MODEL_FOR_TYPE = { francis: 'francis', pumpTurbine: 'francis', deriaz: 'francis', kaplan: 'kaplan', propeller: 'kaplan', pelton: 'pelton', turgo: 'pelton', bulb: 'bulb' };
+const MODEL_FILES = ['francis', 'kaplan', 'pelton', 'bulb', 'generator', 'transformer'];
 
 const COLORS = {
   water: 0x2f7fb5, rock: 0x8a8577, grass: 0x6f8f5a, concrete: 0xc9c6bd, steel: 0x6d7a86,
@@ -13,8 +19,12 @@ const COLORS = {
 const MAX_UNITS_SHOWN = 6;
 
 export class PlantScene {
-  constructor(container, onPick) {
+  constructor(container, onPick, onModelsLoaded) {
     this.container = container;
+    this.models = {};
+    const loader = new GLTFLoader();
+    Promise.allSettled(MODEL_FILES.map((name) => loader.loadAsync(`/models/${name}.glb`).then((g) => { this.models[name] = g.scene; })))
+      .then(() => onModelsLoaded?.());
     this.onPick = onPick;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xdfe9ef);
@@ -52,7 +62,7 @@ export class PlantScene {
     this.raycaster = new THREE.Raycaster();
     this.pointer = new THREE.Vector2();
     let down = null;
-    this.renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
+    this.renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; this.flyTo = null; });
     this.renderer.domElement.addEventListener('pointerup', (e) => {
       if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5) return;
       this.pick(e);
@@ -80,6 +90,57 @@ export class PlantScene {
     const picks = hits.map((h) => findPick(h.object)).filter(Boolean);
     const info = picks.find((p) => ['turbine', 'generator', 'transformer'].includes(p.kind)) || picks[0] || null;
     this.onPick(info);
+  }
+
+  /** Clone a Blender model, give it its own materials (for highlighting) and scale it to a width. */
+  fitModel(name, width) {
+    const src = this.models[name];
+    if (!src) return null;
+    const obj = src.clone(true);
+    obj.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.castShadow = true; m.receiveShadow = true; } });
+    const box = new THREE.Box3().setFromObject(obj);
+    const size = box.getSize(new THREE.Vector3());
+    const k = width / Math.max(size.x, size.z);
+    obj.scale.setScalar(k);
+    const wrap = new THREE.Group();
+    obj.position.set(-((box.min.x + box.max.x) / 2) * k, -box.min.y * k, -((box.min.z + box.max.z) / 2) * k);
+    wrap.add(obj);
+    wrap.userData.height = size.y * k;
+    return wrap;
+  }
+
+  buildModelUnit(type) {
+    const name = MODEL_FOR_TYPE[type];
+    if (!name || !this.models[name]) return null;
+    const group = new THREE.Group();
+    const turbine = this.fitModel(name, type === 'bulb' ? 8 : 7);
+    group.add(turbine);
+    let rotor = null;
+    turbine.traverse((o) => { if (o.name === 'Rotor') rotor = o; });
+    let generator;
+    if (type === 'bulb') {
+      // the generator is inside the bulb capsule: make that capsule its own pickable part
+      let caps = null;
+      turbine.traverse((o) => { if (o.name.startsWith('GeneratorBulb')) caps = o; });
+      generator = new THREE.Group();
+      if (caps) { const parentObj = caps.parent; generator.add(caps); parentObj.add(generator); }
+    } else {
+      generator = this.fitModel('generator', 5.6) || new THREE.Group();
+      generator.position.y = turbine.userData.height * 0.82;
+      group.add(generator);
+    }
+    return { group, turbine, generator, rotor: rotor || new THREE.Group(), axis: type === 'bulb' ? 'x' : 'y' };
+  }
+
+  /** Smoothly move the camera towards the selected equipment (or back to the whole plant). */
+  focus(sel) {
+    let target = null;
+    if (sel && ['turbine', 'generator', 'transformer'].includes(sel.kind)) {
+      const o = this.pickables.find((x) => x.userData.pick.kind === sel.kind && x.userData.pick.group === sel.group);
+      if (o) target = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+    }
+    if (target) this.flyTo = { target, position: target.clone().add(new THREE.Vector3(24, 12, 9)) };
+    else if (this.home) this.flyTo = { target: this.home.target.clone(), position: this.home.position.clone() };
   }
 
   highlight(sel) {
@@ -206,7 +267,7 @@ export class PlantScene {
         const z = (slot - (totalShown - 1) / 2) * spacing;
         slot++;
         const running = u < gr.running;
-        const unit = buildUnit(gr.turbine.type, mat);
+        const unit = this.buildModelUnit(gr.turbine.type) || buildUnit(gr.turbine.type, mat);
         unit.group.position.set(houseX, 1, z);
         tag(unit.turbine, { kind: 'turbine', group: gi });
         tag(unit.generator, { kind: 'generator', group: gi });
@@ -215,7 +276,7 @@ export class PlantScene {
         const visualSpeed = running ? Math.min(gr.turbine.ratedSpeed_rpm, 600) / 60 * 2 * Math.PI * 0.15 * Math.max(gr.opening, 0.3) : 0;
         this.rotors.push({ obj: unit.rotor, axis: unit.axis, speed: visualSpeed });
         // Transformer outside, one per unit
-        const tr = buildTransformer(mat);
+        const tr = this.fitModel('transformer', 4.5) || buildTransformer(mat);
         tr.position.set(houseX + 14, 1, z);
         tag(tr, { kind: 'transformer', group: gi });
         this.root.add(tr);
@@ -275,6 +336,7 @@ export class PlantScene {
       const cx = (minX + maxX) / 2, span = maxX - minX;
       this.controls.target.set(cx, H * 0.4, 0);
       this.camera.position.set(cx - span * 0.15, H + span * 0.45, span * 0.95);
+      this.home = { target: this.controls.target.clone(), position: this.camera.position.clone() };
     }
     this.setFlow(result);
     this.setLevel(site.upperLevel, site);
@@ -314,6 +376,12 @@ export class PlantScene {
       }
       pos.needsUpdate = true;
       this.particles.visible = this.flowSpeed > 0;
+    }
+    if (this.flyTo) {
+      const k = 1 - Math.exp(-dt * 4);
+      this.controls.target.lerp(this.flyTo.target, k);
+      this.camera.position.lerp(this.flyTo.position, k);
+      if (this.camera.position.distanceTo(this.flyTo.position) < 0.2) this.flyTo = null;
     }
     this.controls.update();
     this.renderer.render(this.scene, this.camera);

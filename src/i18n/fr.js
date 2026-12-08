@@ -140,7 +140,7 @@ export default {
   materials: { steel: 'Acier soudé', concrete: 'Béton', ductile: 'Fonte ductile', grp: 'PRV (fibre de verre)', hdpe: 'PEHD', tunnel: 'Galerie au rocher non revêtue' },
   strategies: {
     baseload: 'En base (ouverture constante)',
-    peak: 'Heures de pointe (7-11 h et 17-21 h)',
+    peak: 'Éclusée : pointe 7-11 h et 17-21 h, le reste du débit turbiné en creux',
     runOfRiver: 'Suivre le débit de la rivière',
     pumpedStorage: 'Pompage la nuit, turbinage en pointe',
     tidal: 'Marée : turbinage au jusant',
