@@ -18,7 +18,8 @@ npm run dev
 
 Puis ouvrir http://localhost:5173 dans le navigateur.
 
-Lancer les tests du moteur de calcul : `npm test`
+Lancer les tests du moteur de calcul : `npm test` (16 tests, dont 5 de validation sur la
+production annuelle réelle de Serre-Ponçon, Génissiat, La Rance, Three Gorges et Itaipu).
 
 ## Ce qu'on peut faire
 
@@ -35,7 +36,26 @@ Lancer les tests du moteur de calcul : `npm test`
 - Simuler dans le temps (heure par heure) : niveau de la retenue, puissance, pompage, marée,
   énergie, facteur de charge, recettes indicatives, eau déversée.
 - Prévoir la maintenance selon le régime de fonctionnement.
-- Comparer toutes les turbines de la bibliothèque sur le même site.
+- Comparer toutes les turbines de la bibliothèque sur le même site, avec l'abaque de choix
+  (chute / débit par groupe) et la raison de chaque incompatibilité.
+- Voir « où part l'énergie » : pertes de la conduite, de la turbine, de l'alternateur,
+  du transformateur et de la ligne.
+- Exporter la simulation heure par heure et tous les calculs en CSV (ouvrable dans Excel).
+- Ouvrir directement une vue : `http://localhost:5173/?plant=grand-maison&select=turbine:1&lang=fr`
+  (pratique pour une présentation).
+
+## Modèles 3D (Blender)
+
+Les turbines Francis, Kaplan, Pelton, bulbe, l'alternateur et le transformateur sont modélisés
+dans Blender par le script `blender/build_models.py` et exportés en glTF dans `public/models/`.
+Pour les regénérer (après une modification du script) :
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3lender.exe" -b --factory-startup --python blender/build_models.py -- public/models
+```
+
+Les pompes-turbines et Dériaz utilisent le modèle Francis, l'hélice le modèle Kaplan, la Turgo
+le modèle Pelton. Crossflow et vis d'Archimède gardent une forme simple générée par le code.
 
 ## Organisation du code
 

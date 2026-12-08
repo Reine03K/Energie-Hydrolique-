@@ -111,7 +111,9 @@ Francis `7,54·10⁻⁵ · n_s^1,41`, Kaplan/bulbe `6,40·10⁻⁵ · n_s^1,46`.
 
 Pas de temps d'une heure. À chaque heure :
 1. Le débit entrant suit une moyenne avec variation saisonnière et journalière.
-2. La stratégie fixe les ouvertures : en base, heures de pointe, suivi de la rivière,
+2. La stratégie fixe les ouvertures : en base, éclusée (pleine ouverture de 7 à 11 h et de
+   17 à 21 h ; en heures creuses, on garde juste l'eau nécessaire pour être plein à la pointe
+   suivante et on turbine le reste au lieu de le déverser), suivi de la rivière,
    STEP (pompage de 0 h à 6 h, turbinage en pointe) ou marée (turbinage au jusant quand
    la chute dépasse 3 m, arrêt sous 1 m).
 3. Bilan de la retenue : `ΔV = (Q_entrant + Q_pompé + Q_vannes − Q_turbiné) · Δt`.
@@ -127,6 +129,21 @@ La sollicitation vaut 1 au point optimal et augmente quand on s'éloigne de l'ou
 optimale (`+2 · |a − a_opt|`), en cavitation (+1,5), en surcharge (+0,5). Les intervalles
 (inspection, réparation de roue, révision générale) sont des ordres de grandeur par famille,
 à remplacer par le plan de maintenance du constructeur.
+
+## 10. Validation sur des centrales réelles
+
+`tests/validation.test.js` simule une année complète et compare la production à la valeur publiée :
+
+| Centrale | Publiée | Simulée (v1) |
+|---|---|---|
+| Serre-Ponçon | ≈ 700 GWh | ≈ 860 GWh |
+| Génissiat | ≈ 1 700 GWh | ≈ 1 500 GWh |
+| La Rance | ≈ 500 GWh | ≈ 620 GWh |
+| Three Gorges | ≈ 85 à 112 TWh | ≈ 86 TWh |
+| Itaipu | ≈ 75 à 103 TWh | ≈ 100 TWh |
+
+Les écarts (jusqu'à environ 25 %) viennent des débits entrants simplifiés et des règles
+d'exploitation, pas des formules : une erreur de formule donnerait un facteur 2 ou 10.
 
 ## Limites connues (prochaines étapes)
 

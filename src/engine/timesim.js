@@ -3,6 +3,7 @@
 
 import { G } from './physics.js';
 import { computePlant } from './plant.js';
+import { typeParams } from './turbine.js';
 
 const PEAK_HOURS = new Set([7, 8, 9, 10, 17, 18, 19, 20]);
 const PUMP_HOURS = new Set([0, 1, 2, 3, 4, 5]);
@@ -130,6 +131,7 @@ export function simulate(config, catalog, opts) {
       if (pumping && gr.turbine.type === 'pumpTurbine') {
         if (!st.wasRunning) st.starts += 1;
         st.hours += 1;
+        st.openingSum += typeParams(gr.turbine).qbep; // pumping runs at the design point
         st.wasRunning = true;
       } else st.wasRunning = running;
       for (const fl of gr.flags) if (running) flagsSeen.set(fl.key + i, { ...fl, group: i });

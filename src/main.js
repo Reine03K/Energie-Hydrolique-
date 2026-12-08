@@ -25,7 +25,7 @@ const el = (tag, attrs = {}, ...children) => {
   return e;
 };
 const fmt = (v, d = 1) => (v == null || !isFinite(v) ? '—' : Number(v).toLocaleString(getLanguage(), { maximumFractionDigits: d, minimumFractionDigits: d }));
-const fmtP = (mw) => (Math.abs(mw) >= 1000 ? `${fmt(mw / 1000, 2)} GW` : mw < 1 ? `${fmt(mw * 1000, 0)} kW` : `${fmt(mw, 1)} MW`);
+const fmtP = (mw) => (Math.abs(mw) >= 1000 ? `${fmt(mw / 1000, 2)} GW` : Math.abs(mw) < 1 && mw !== 0 ? `${fmt(mw * 1000, 0)} kW` : `${fmt(mw, 1)} MW`);
 const fmtE = (mwh) => (mwh >= 1e6 ? `${fmt(mwh / 1e6, 2)} TWh` : mwh >= 1000 ? `${fmt(mwh / 1000, 1)} GWh` : `${fmt(mwh, 0)} MWh`);
 
 
@@ -254,6 +254,9 @@ function timePanel() {
   out.push(el('p', { class: 'muted' }, `${t('ui.chartPower')} · ${t('ui.chartLevel')}`), c1);
   requestAnimationFrame(() => drawTimeChart(c1));
 
+  out.push(el('div', { class: 'btns' },
+    el('button', { type: 'button', onclick: exportSimulation }, t('ui.exportCsv')),
+    el('button', { type: 'button', onclick: exportCalculations }, t('ui.exportPoint'))));
   out.push(el('h2', {}, t('ui.maintenance')));
   out.push(el('p', { class: 'desc' }, t('ui.maintenanceHint')));
   state.maint.forEach((m, i) => {
@@ -277,12 +280,15 @@ function comparePanel() {
   if (state.config.groups.length > 1) {
     out.push(selectField('ui.group', String(state.compareGroup), state.config.groups.map((g, i) => ({ value: String(i), label: `${t('ui.group')} ${i + 1}` })), (v) => { state.compareGroup = +v; renderTab(); }));
   }
+  const sc = el('canvas', { class: 'selchart' });
+  out.push(el('h2', {}, t('ui.selectionChart')), el('p', { class: 'desc' }, t('ui.selectionHint')), sc);
+  requestAnimationFrame(() => drawSelectionChart(sc, state.compareGroup));
   const res = compareTurbines(state.config, CATALOG, state.compareGroup);
   const table = el('table', { class: 'cmp' }, el('tr', {}, el('th', {}, t('ui.turbine')), el('th', {}, t('ui.delivered')), el('th', {}, 'η'), el('th', {}, '')));
   for (const r of res) {
-    const status = r.ok ? el('span', { class: 'ok' }, '✓') : el('span', { class: 'ko', title: r.dangers.map((k) => t(`flags.${k}`)).join('\n') }, '✕');
+    const status = r.ok ? el('span', { class: 'ok' }, '✓') : el('span', { class: 'ko', title: r.dangers.map((f) => t(`flags.${f.key}`, f.vars)).join('\n') }, '✕');
     table.append(el('tr', { class: r.ok ? '' : 'bad' },
-      el('td', {}, status, ' ', el('b', {}, t(`types.${r.type}.name`)), el('br'), el('span', { class: 'muted' }, `${pw(r.ratedPower)}${CATALOG.turbines.find((x) => x.id === r.id).reference ? ` · ${CATALOG.turbines.find((x) => x.id === r.id).reference}` : ''}`)),
+      el('td', {}, status, ' ', el('b', {}, t(`types.${r.type}.name`)), r.dangers[0] ? el('div', { class: 'why' }, t(`flags.${r.dangers[0].key}`, r.dangers[0].vars)) : null, el('br'), el('span', { class: 'muted' }, `${pw(r.ratedPower)}${CATALOG.turbines.find((x) => x.id === r.id).reference ? ` · ${CATALOG.turbines.find((x) => x.id === r.id).reference}` : ''}`)),
       el('td', { class: 'n' }, fmtP(r.delivered)),
       el('td', { class: 'n' }, r.efficiency > 0 ? `${fmt(r.efficiency * 100, 1)}%` : '—'),
       el('td', {}, el('button', { type: 'button', onclick: () => {
@@ -292,7 +298,7 @@ function comparePanel() {
         schedule({ panel: true });
       } }, t('ui.use')))));
   }
-  out.push(table);
+  out.push(el('h2', {}, t('ui.compare')), table);
   return out;
 }
 
@@ -343,6 +349,7 @@ function renderInfo() {
     out.push(el('div', { class: 'proscons' }, el('div', { class: 'p' }, t(`plantTypes.${state.plantType}.pros`)), el('div', { class: 'c' }, t(`plantTypes.${state.plantType}.cons`))));
     out.push(el('h2', {}, t('ui.alerts')));
     out.push(...(allFlags.length ? allFlags.map(flagBlock) : [el('div', { class: 'flag pro' }, t('ui.none'))]));
+    out.push(energyFlow(r));
     out.push(el('h2', {}, t('ui.calculations')));
     out.push(...stepsFor(r.steps, ['grossHead', 'totalFlow', 'headLoss', 'netHead']));
     r.groups.forEach((g) => out.push(...stepsFor(g.steps, ['hydraulicPower', 'shaftPower', 'generatorOutput', 'transformerOutput'])));
@@ -476,6 +483,104 @@ function renderInfo() {
   box.replaceChildren(...out);
 }
 
+/** Waterfall of the power from the water to the grid: each bar is a loss. */
+function energyFlow(r) {
+  const Pavail = (r.rho * G * r.Q * r.Hg) / 1e6;
+  if (Pavail <= 0) return el('div');
+  const items = [
+    ['fAvailable', Pavail, 'total'],
+    ['fHeadLoss', Pavail - r.Phyd, 'loss'],
+    ['fTurbine', r.Phyd - r.Pshaft, 'loss'],
+    ['fGenerator', r.Pshaft - r.Pgen, 'loss'],
+    ['fTransformer', r.Pgen - r.Ptr, 'loss'],
+    ['fLine', r.lineLoss, 'loss'],
+    ['fDelivered', r.delivered, 'out'],
+  ];
+  let left = 0;
+  const rows = items.map(([key, v, kind]) => {
+    const pct = (v / Pavail) * 100;
+    // losses are drawn from the right end, so delivered + losses fill exactly 100 %
+    const start = kind === 'loss' ? 100 - left - pct : 0;
+    if (kind === 'loss') left += pct;
+    const bar = el('div', { class: `wf-bar ${kind}`, style: `left:${kind === 'loss' ? start : 0}%;width:${Math.max(pct, 0.4)}%` });
+    return el('div', { class: 'wf-row' },
+      el('span', { class: 'wf-k' }, t(`ui.${key}`)),
+      el('div', { class: 'wf-track' }, bar),
+      el('span', { class: 'wf-v' }, `${fmtP(v)} · ${fmt(pct, 1)} %`));
+  });
+  return el('div', {}, el('h2', {}, t('ui.energyFlow')), el('p', { class: 'desc' }, t('ui.energyFlowHint')), ...rows);
+}
+
+/** Download rows as a CSV file that Excel opens directly (semicolon separator, UTF-8 BOM). */
+function downloadCsv(name, header, rows) {
+  const dec = (v) => (typeof v === 'number' ? String(Math.round(v * 1e4) / 1e4).replace('.', getLanguage() === 'fr' ? ',' : '.') : `"${String(v ?? '').replace(/"/g, '""')}"`);
+  const text = '\ufeff' + [header, ...rows].map((r) => r.map(dec).join(';')).join('\r\n');
+  const a = el('a', { href: URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' })), download: name });
+  document.body.append(a); a.click(); a.remove();
+}
+
+function exportSimulation() {
+  const sr = state.simResult.series;
+  const header = ['hour', 'day', 'hour_of_day', 'power_MW', 'pump_MW', 'level_m', 'turbine_flow_m3s', 'inflow_m3s', 'spill_m3s', 'price_EUR_MWh'];
+  const rows = sr.t.map((k, i) => [k, Math.floor(k / 24) + 1, k % 24, sr.power[i], sr.pump[i], sr.level[i], sr.flow[i], sr.inflow[i], sr.spill[i], sr.price[i]]);
+  downloadCsv(`simulation-${state.presetId}.csv`, header, rows);
+}
+
+function exportCalculations() {
+  const r = state.result;
+  const rows = [];
+  const add = (scope, s) => rows.push([scope, t(`calc.${s.id}.t`), s.formula, s.value, s.unit, Object.entries(s.vars || {}).map(([k, [v, u]]) => `${k}=${typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v}${u}`).join(' ')]);
+  r.steps.forEach((s) => add(t('ui.plantType'), s));
+  r.groups.forEach((g, i) => g.steps.forEach((s) => add(`${t('ui.group')} ${i + 1} (${turbineLabel(g.turbine)})`, s)));
+  downloadCsv(`calculs-${state.presetId}.csv`, ['scope', 'quantity', 'formula', 'value', 'unit', 'inputs'], rows);
+}
+
+/** Classic turbine selection chart: head vs flow per unit, log-log, one zone per family. */
+const FAMILY_COLORS = { pelton: '#c0392b', turgo: '#e67e22', crossflow: '#8e6c3a', francis: '#2f7fb5', pumpTurbine: '#6c5ce7', deriaz: '#16a085', kaplan: '#27ae60', bulb: '#2c3e50', propeller: '#7f8c8d', screw: '#b7950b' };
+function drawSelectionChart(c, gi) {
+  const { ctx, w, h } = setupCanvas(c);
+  const pad = { l: 40, r: 8, t: 8, b: 30 };
+  const qMin = 0.05, qMax = 2000, hMin = 1, hMax = 2500;
+  const X = (q) => pad.l + (Math.log10(q / qMin) / Math.log10(qMax / qMin)) * (w - pad.l - pad.r);
+  const Y = (H) => h - pad.b - (Math.log10(H / hMin) / Math.log10(hMax / hMin)) * (h - pad.t - pad.b);
+  const Qof = (P, H) => (P * 1e6) / (1000 * G * H * 0.9);
+  ctx.font = '10px Segoe UI';
+  ctx.strokeStyle = '#efece5'; ctx.fillStyle = '#7d8a94';
+  for (const q of [0.1, 1, 10, 100, 1000]) { ctx.beginPath(); ctx.moveTo(X(q), pad.t); ctx.lineTo(X(q), h - pad.b); ctx.stroke(); ctx.fillText(String(q), X(q) - 6, h - pad.b + 12); }
+  for (const H of [1, 10, 100, 1000]) { ctx.beginPath(); ctx.moveTo(pad.l, Y(H)); ctx.lineTo(w - pad.r, Y(H)); ctx.stroke(); ctx.fillText(`${H} m`, 2, Y(H) + 3); }
+  ctx.fillText(t('ui.flowPerUnit'), w / 2 - 50, h - 4);
+  // iso-power lines
+  ctx.setLineDash([3, 3]); ctx.strokeStyle = '#cfc9bd';
+  for (const P of [0.1, 1, 10, 100, 1000]) {
+    ctx.beginPath(); ctx.moveTo(X(Qof(P, hMax)), Y(hMax)); ctx.lineTo(X(Math.min(Qof(P, hMin), qMax * 10)), Y(hMin)); ctx.stroke();
+    const Hl = Math.min(hMax / 2, Math.max(2, (P * 1e6) / (1000 * G * qMax * 0.9) * 4));
+    ctx.fillStyle = '#a9a294'; ctx.fillText(`${P} MW`, X(Qof(P, Hl * 3)) + 2, Y(Hl * 3));
+  }
+  ctx.setLineDash([]);
+  // family zones: head range × power range → polygon in (Q, H)
+  for (const [type, info] of Object.entries(TYPE_INFO)) {
+    const [h0, h1] = info.head, [p0, p1] = info.power;
+    const pts = [[Qof(p0, h0), h0], [Qof(p1, h0), h0], [Qof(p1, h1), h1], [Qof(p0, h1), h1]];
+    ctx.fillStyle = FAMILY_COLORS[type] + '22'; ctx.strokeStyle = FAMILY_COLORS[type] + 'aa';
+    ctx.beginPath(); pts.forEach(([q, H], i) => (i ? ctx.lineTo(X(q), Y(H)) : ctx.moveTo(X(q), Y(H)))); ctx.closePath(); ctx.fill(); ctx.stroke();
+    const qc = Math.sqrt(Qof(p0, Math.sqrt(h0 * h1)) * Qof(p1, Math.sqrt(h0 * h1)));
+    ctx.fillStyle = FAMILY_COLORS[type]; ctx.font = '600 10px Segoe UI';
+    ctx.fillText(t(`types.${type}.name`).split(' ')[0], X(qc) - 14, Y(Math.sqrt(h0 * h1)));
+    ctx.font = '10px Segoe UI';
+  }
+  // catalog machines
+  for (const tb of CATALOG.turbines) {
+    const q = Qof(tb.ratedPower_MW, tb.ratedHead_m);
+    ctx.fillStyle = FAMILY_COLORS[tb.type]; ctx.beginPath(); ctx.arc(X(q), Y(tb.ratedHead_m), 2.5, 0, Math.PI * 2); ctx.fill();
+  }
+  // current unit
+  const g = state.result.groups[gi];
+  if (g && g.Qunit > 0 && state.result.Hn > 0) {
+    ctx.fillStyle = '#b23a2e'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(X(g.Qunit), Y(state.result.Hn), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.lineWidth = 1;
+  }
+}
+
 // ---------- charts ----------
 function setupCanvas(c) {
   const dpr = window.devicePixelRatio || 1;
@@ -553,7 +658,7 @@ function showHour(k) {
   const sr = state.simResult.series;
   state.timeIndex = k;
   const day = Math.floor(k / 24) + 1, hr = k % 24;
-  $('#time-readout').textContent = `J${day} ${String(hr).padStart(2, '0')}h · ${fmtP(sr.power[k])} · ${fmt(sr.level[k], 2)} m · ${fmt(sr.flow[k], 0)} m³/s`;
+  $('#time-readout').textContent = `${t('ui.dayShort')}${day} ${String(hr).padStart(2, '0')}h · ${fmtP(sr.power[k])} · ${fmt(sr.level[k], 2)} m · ${fmt(sr.flow[k], 0)} m³/s`;
   scene.setLevel(sr.level[k], state.config.site);
   const cap = state.result.capacity || 1;
   scene.setRunning(Math.max(0, sr.power[k]) / cap > 0.001 || sr.pump[k] > 0 ? 1 : 0);

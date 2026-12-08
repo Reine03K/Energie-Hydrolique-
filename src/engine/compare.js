@@ -9,7 +9,7 @@ export function compareTurbines(config, catalog, groupIndex = 0) {
       : g));
     const r = computePlant({ ...config, groups }, catalog);
     const gr = r.groups[groupIndex];
-    const dangers = gr.flags.filter((f) => f.level === 'danger').map((f) => f.key);
+    const dangers = gr.flags.filter((f) => f.level === 'danger');
     return {
       id: t.id, type: t.type, name: t.name, ratedPower: t.ratedPower_MW,
       groupOutput: gr.output * gr.running, efficiency: gr.etaT, delivered: r.delivered,

@@ -40,15 +40,15 @@ export const TYPE_INFO = {
 
 /** Typical maintenance intervals by family (equivalent operating hours). */
 const MAINT = {
-  francis:     { inspection_h: 8000, runnerRepair_h: 25000, overhaul_h: 60000, hoursPerStart: 10 },
-  pumpTurbine: { inspection_h: 6000, runnerRepair_h: 20000, overhaul_h: 45000, hoursPerStart: 15 },
-  kaplan:      { inspection_h: 8000, runnerRepair_h: 30000, overhaul_h: 60000, hoursPerStart: 8 },
-  bulb:        { inspection_h: 8000, runnerRepair_h: 30000, overhaul_h: 50000, hoursPerStart: 8 },
-  propeller:   { inspection_h: 8000, runnerRepair_h: 35000, overhaul_h: 60000, hoursPerStart: 6 },
-  deriaz:      { inspection_h: 8000, runnerRepair_h: 25000, overhaul_h: 55000, hoursPerStart: 10 },
-  pelton:      { inspection_h: 4000, runnerRepair_h: 15000, overhaul_h: 50000, hoursPerStart: 3 },
-  turgo:       { inspection_h: 4000, runnerRepair_h: 15000, overhaul_h: 40000, hoursPerStart: 3 },
-  crossflow:   { inspection_h: 4000, runnerRepair_h: 20000, overhaul_h: 40000, hoursPerStart: 2 },
+  francis:     { inspection_h: 8000, runnerRepair_h: 25000, overhaul_h: 60000, hoursPerStart: 2 },
+  pumpTurbine: { inspection_h: 6000, runnerRepair_h: 30000, overhaul_h: 60000, hoursPerStart: 3 },
+  kaplan:      { inspection_h: 8000, runnerRepair_h: 30000, overhaul_h: 60000, hoursPerStart: 2 },
+  bulb:        { inspection_h: 8000, runnerRepair_h: 30000, overhaul_h: 50000, hoursPerStart: 2 },
+  propeller:   { inspection_h: 8000, runnerRepair_h: 35000, overhaul_h: 60000, hoursPerStart: 2 },
+  deriaz:      { inspection_h: 8000, runnerRepair_h: 25000, overhaul_h: 55000, hoursPerStart: 2 },
+  pelton:      { inspection_h: 4000, runnerRepair_h: 15000, overhaul_h: 50000, hoursPerStart: 1 },
+  turgo:       { inspection_h: 4000, runnerRepair_h: 15000, overhaul_h: 40000, hoursPerStart: 1 },
+  crossflow:   { inspection_h: 4000, runnerRepair_h: 20000, overhaul_h: 40000, hoursPerStart: 1 },
   screw:       { inspection_h: 4000, runnerRepair_h: 30000, overhaul_h: 50000, hoursPerStart: 1 },
 };
 
