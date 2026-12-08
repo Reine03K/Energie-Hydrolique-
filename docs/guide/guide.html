@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Guide pas à pas du simulateur hydroélectrique</title>
+<style>
+  body { font-family: Calibri, Arial, sans-serif; font-size: 11.5pt; line-height: 1.4; color: #1d2329; }
+  h1 { font-family: Arial, sans-serif; font-size: 24pt; color: #10161c; margin: 0 0 6pt; }
+  h2 { font-family: Arial, sans-serif; font-size: 16pt; color: #10161c; border-bottom: 2px solid #f0a020; padding-bottom: 3pt; margin: 22pt 0 8pt; page-break-before: always; }
+  h2.first { page-break-before: auto; }
+  h3 { font-family: Arial, sans-serif; font-size: 12.5pt; color: #b36b00; margin: 14pt 0 4pt; }
+  p { margin: 0 0 7pt; }
+  .lede { font-size: 13pt; color: #3a434c; }
+  .box { border: 1px solid #f0a020; background: #fff6e6; padding: 8pt 10pt; margin: 8pt 0; }
+  .tip { border: 1px solid #4a90c2; background: #eef6fc; padding: 8pt 10pt; margin: 8pt 0; }
+  .cap { font-size: 9.5pt; color: #5a646e; margin: 2pt 0 10pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; }
+  td, th { border: 1px solid #c9d0d6; padding: 4pt 6pt; vertical-align: top; font-size: 10.5pt; }
+  th { background: #eef1f3; text-align: left; }
+  td.n { width: 28pt; text-align: center; font-weight: bold; color: #fff; background: #ff2d55; }
+  td.w { width: 120pt; font-weight: bold; }
+  ol li, ul li { margin-bottom: 3pt; }
+  code { font-family: Consolas, monospace; background: #eef1f3; padding: 0 3pt; }
+</style>
+</head>
+<body>
+
+<h1>Guide pas à pas du simulateur hydroélectrique</h1>
+<p class="lede">Pour comprendre et utiliser le simulateur sans aucune base technique. Chaque écran est montré en image, avec des numéros rouges qui renvoient aux explications.</p>
+<p class="cap">Version du 8 décembre 2026. Les captures montrent la centrale de Serre-Ponçon, choisie au démarrage.</p>
+
+<h2 class="first">1. L'idée en une minute</h2>
+<p>Une centrale hydroélectrique fabrique de l'électricité avec de l'eau qui tombe. C'est le principe du moulin à eau, en beaucoup plus grand.</p>
+<ol>
+  <li><b>Le lac (la retenue)</b> stocke l'eau en hauteur, derrière un <b>barrage</b>.</li>
+  <li>L'eau descend dans un gros tuyau en pente, la <b>conduite forcée</b>. Plus elle tombe de haut, plus elle pousse fort.</li>
+  <li>En bas, l'eau fait tourner une roue à aubes, la <b>turbine</b>.</li>
+  <li>La turbine fait tourner l'<b>alternateur</b>, qui transforme la rotation en électricité, comme la dynamo d'un vélo.</li>
+  <li>Le <b>transformateur</b> augmente la tension de l'électricité pour qu'elle voyage loin sans trop de pertes.</li>
+  <li>La <b>ligne électrique</b> l'envoie vers le réseau, jusqu'aux maisons.</li>
+</ol>
+<p>L'eau ressort ensuite dans la rivière : elle n'est ni consommée ni polluée.</p>
+<div class="box"><b>Ce que fait le simulateur.</b> Il montre ce chemin en 3D et calcule à chaque étape combien d'énergie arrive et combien se perd. On peut changer le lac, les machines ou leur taille, et voir tout de suite ce que ça change sur l'électricité produite. Chaque calcul est expliqué, et les machines viennent de centrales réelles.</div>
+
+<h3>Pourquoi l'énergie diminue d'une étape à l'autre</h3>
+<p>Aucune machine n'est parfaite. À chaque étape, une petite partie de l'énergie se perd en frottements ou en chaleur. Le <b>rendement</b> dit quelle part de l'énergie est gardée. Sur la centrale de l'exemple, l'eau apporte 379 MW au départ et 335,5 MW partent sur le réseau : le rendement global est de 88,5 %.</p>
+
+<h2>2. Les mots à connaître</h2>
+<p>Vous croiserez ces mots partout dans le simulateur. Pas besoin de les apprendre par cœur : revenez à ce tableau quand un mot bloque.</p>
+<table>
+  <tr><th>Mot</th><th>Ce que ça veut dire, simplement</th></tr>
+  <tr><td class="w">Retenue</td><td>Le lac artificiel derrière le barrage. Son « niveau » est son altitude en mètres.</td></tr>
+  <tr><td class="w">Chute (H)</td><td>La différence de hauteur entre le lac et la sortie de l'eau. La « chute brute » est la hauteur totale ; la « chute nette » est ce qui reste après les frottements dans la conduite.</td></tr>
+  <tr><td class="w">Débit (Q)</td><td>La quantité d'eau qui passe, en mètres cubes par seconde (m³/s). 1 m³ = 1 000 litres.</td></tr>
+  <tr><td class="w">Conduite forcée</td><td>Le gros tuyau qui amène l'eau du lac à la turbine.</td></tr>
+  <tr><td class="w">Turbine</td><td>La roue que l'eau fait tourner. Il en existe plusieurs familles (Francis, Pelton, Kaplan…), chacune adaptée à une hauteur de chute.</td></tr>
+  <tr><td class="w">Alternateur</td><td>La machine qui transforme la rotation en électricité.</td></tr>
+  <tr><td class="w">Transformateur</td><td>L'appareil qui monte la tension (par exemple de 13,8 kV à 225 kV) avant la ligne.</td></tr>
+  <tr><td class="w">Groupe</td><td>Un ensemble turbine + alternateur. Une centrale en a souvent plusieurs (4 à Serre-Ponçon).</td></tr>
+  <tr><td class="w">Ouverture</td><td>De combien on ouvre le passage de l'eau dans la turbine, en %. Plus on ouvre, plus il passe d'eau.</td></tr>
+  <tr><td class="w">Rendement (η)</td><td>La part d'énergie gardée par une machine, en %. 92 % veut dire que 8 % sont perdus.</td></tr>
+  <tr><td class="w">MW, GWh</td><td>MW (mégawatt) = la puissance à un instant. GWh (gigawattheure) = l'énergie produite sur une durée. 1 MW pendant 1 000 heures = 1 GWh.</td></tr>
+  <tr><td class="w">rpm (tr/min)</td><td>Tours par minute : la vitesse de rotation de la machine.</td></tr>
+  <tr><td class="w">Hz</td><td>Hertz : la fréquence du courant. Le réseau européen est à 50 Hz.</td></tr>
+  <tr><td class="w">kV</td><td>Kilovolt : la tension électrique (1 kV = 1 000 volts).</td></tr>
+</table>
+
+<h2>3. Ouvrir le simulateur</h2>
+<ol>
+  <li>Ouvrez un terminal (PowerShell) sur l'ordinateur.</li>
+  <li>Allez dans le dossier du projet : <code>cd C:\Users\Admin.local\Downloads\projet\simulateur-hydro</code></li>
+  <li>Lancez le simulateur : <code>npm run dev</code>. Laissez cette fenêtre ouverte tant que vous l'utilisez.</li>
+  <li>Ouvrez un navigateur (Chrome ou Edge) à l'adresse <code>http://localhost:5173/?lang=fr</code></li>
+</ol>
+<div class="tip"><b>Astuce.</b> Le simulateur fonctionne entièrement sur l'ordinateur, sans Internet. Pour l'arrêter, fermez le terminal ou tapez Ctrl + C dedans.</div>
+
+<h2>4. L'écran principal : « Centrale »</h2>
+<p>C'est le premier écran. On voit la centrale entière dans sa vallée, en 3D.</p>
+<img src="img/annot/01-centrale.png" width="640">
+<p class="cap">Écran Centrale. Les numéros rouges sont expliqués dans le tableau ci-dessous.</p>
+<table>
+  <tr><td class="n">1</td><td><b>Choix de la centrale.</b> Cliquez pour changer de centrale : Serre-Ponçon, Grand'Maison, Three Gorges, Itaipu… Ce sont des centrales réelles, et tout le simulateur se met à jour.</td></tr>
+  <tr><td class="n">2</td><td><b>Les quatre écrans.</b> Centrale (celui-ci), Démarrage, Simulation et Comparer. On y revient plus loin.</td></tr>
+  <tr><td class="n">3</td><td><b>Langue.</b> FR pour le français, EN pour l'anglais.</td></tr>
+  <tr><td class="n">4</td><td><b>Les réglages.</b> Ici on change le site : hauteur du lac, type de turbine, nombre de groupes, ouverture… Tapez un nombre ou faites glisser le petit curseur orange. Les rubriques avec un « + » s'ouvrent d'un clic.</td></tr>
+  <tr><td class="n">5</td><td><b>Les points de vue.</b> Vue d'ensemble, Barrage, Conduite, Usine, Réseau : la caméra vole jusqu'à cette partie. Flux, Repères et Panneaux affichent ou cachent les animations, les étiquettes et les panneaux.</td></tr>
+  <tr><td class="n">6</td><td><b>Les étiquettes numérotées.</b> Chacune montre un équipement et son chiffre principal. Cliquez dessus pour ouvrir la fiche de l'équipement (chapitre 6).</td></tr>
+  <tr><td class="n">7</td><td><b>Le résultat.</b> En gros, la puissance livrée au réseau (335 MW). En dessous : le rendement global, le débit, la chute, l'énergie produite par an, et les avantages, inconvénients et alertes de la configuration choisie.</td></tr>
+  <tr><td class="n">8</td><td><b>La chaîne d'énergie.</b> De gauche à droite, la puissance à chaque étape. Les petits chiffres rouges entre les cases sont les pertes (par exemple −27,5 MW dans la turbine).</td></tr>
+</table>
+<h3>Se déplacer dans la 3D</h3>
+<ul>
+  <li><b>Tourner :</b> cliquez dans la vue et faites glisser la souris.</li>
+  <li><b>Zoomer :</b> molette de la souris.</li>
+  <li><b>Ouvrir un équipement :</b> cliquez dessus (ou sur son étiquette).</li>
+</ul>
+<h3>Essayez</h3>
+<p>Dans les réglages (4), faites glisser le curseur « Niveau de la retenue » vers la gauche. Le lac baisse, la chute diminue, et le chiffre de puissance (7) baisse aussi. C'est logique : l'eau tombe de moins haut, elle a moins de force.</p>
+
+<h2>5. Regarder à l'intérieur de l'usine</h2>
+<p>Cliquez sur <b>Usine</b> dans les points de vue (1). Les murs deviennent transparents et on voit les groupes alignés (2) : en bas la bâche spirale bleue où arrive l'eau, au-dessus l'alternateur rouge.</p>
+<img src="img/annot/02-vue-usine.png" width="640">
+<p class="cap">Vue Usine : les 4 groupes de Serre-Ponçon.</p>
+
+<h2>6. La fiche d'un équipement</h2>
+<p>En cliquant sur une étiquette (par exemple « Turbine »), on ouvre sa fiche. Toutes les fiches ont la même organisation.</p>
+<img src="img/annot/03-turbine-fiche.png" width="640">
+<p class="cap">Fiche de la turbine, onglet « Fiche ».</p>
+<table>
+  <tr><td class="n">1</td><td><b>Les cinq onglets :</b> Fiche, Calculs, Remplacer, Structure, Maintenance. Ils sont détaillés juste après.</td></tr>
+  <tr><td class="n">2</td><td><b>Le modèle 3D</b> de la machine. Le petit personnage en gilet orange mesure 1,75 m : il donne l'échelle.</td></tr>
+  <tr><td class="n">3</td><td><b>Rotation / Coupe.</b> Rotation fait tourner la machine. Coupe la tranche en deux pour voir l'intérieur.</td></tr>
+  <tr><td class="n">4</td><td><b>Les jauges en direct :</b> puissance, rendement, ouverture, débit, vitesse et groupes en marche.</td></tr>
+  <tr><td class="n">5</td><td><b>Avantages et inconvénients</b> de ce type de machine, en vert et en rouge.</td></tr>
+  <tr><td class="n">6</td><td><b>Courbe de rendement.</b> Elle montre comment le rendement varie selon l'ouverture. Le point blanc est la situation actuelle ; la zone foncée à gauche est à éviter.</td></tr>
+  <tr><td class="n">7</td><td><b>Équipement précédent / suivant</b> dans le chemin de l'eau, pour passer d'une fiche à l'autre.</td></tr>
+</table>
+
+<h3>Onglet « Calculs » : comment on obtient chaque chiffre</h3>
+<img src="img/annot/04-turbine-calculs.png" width="640">
+<p class="cap">Chaque calcul se lit toujours de la même façon.</p>
+<table>
+  <tr><td class="n">1</td><td><b>Le nom et le résultat</b>, en orange, avec son unité.</td></tr>
+  <tr><td class="n">2</td><td><b>La formule utilisée.</b></td></tr>
+  <tr><td class="n">3</td><td><b>Les valeurs mises dans la formule</b>, une par une.</td></tr>
+  <tr><td class="n">4</td><td><b>L'explication en français</b> de ce que fait la formule.</td></tr>
+</table>
+<div class="tip"><b>La formule la plus importante :</b> puissance = densité de l'eau × gravité × débit × chute. En clair : <b>plus il y a d'eau, et plus elle tombe de haut, plus on produit</b>. Repère pratique donné dans le simulateur : 1 m³ d'eau par seconde qui tombe de 100 m donne environ 1 MW.</div>
+
+<h3>Onglet « Remplacer » : essayer une autre machine</h3>
+<p>Le simulateur essaie chaque machine de sa bibliothèque à la place de l'actuelle, et montre ce qu'elle donnerait.</p>
+<img src="img/annot/05-turbine-remplacer.png" width="640">
+<table>
+  <tr><td class="n">1</td><td><b>La machine actuelle</b>, marquée « installé ».</td></tr>
+  <tr><td class="n">2</td><td><b>Installer :</b> remplace la machine. Tout le simulateur se recalcule. Vous pouvez revenir en arrière en réinstallant l'ancienne.</td></tr>
+  <tr><td class="n">3</td><td><b>Avertissement en rouge</b> quand la machine n'est pas faite pour ce site (par exemple, chute hors de sa plage).</td></tr>
+  <tr><td class="n">4</td><td><b>La puissance obtenue</b> et l'écart avec l'actuelle (vert si plus, rouge si moins).</td></tr>
+</table>
+
+<h3>Onglet « Structure » : changer la taille de la machine</h3>
+<img src="img/annot/06-turbine-structure.png" width="640">
+<table>
+  <tr><td class="n">1</td><td><b>Les dimensions modifiables</b> : diamètre de la roue, chute pour laquelle elle est dessinée, hauteur d'installation. Le modèle 3D grandit ou rétrécit en direct.</td></tr>
+  <tr><td class="n">2</td><td><b>La vitesse de rotation.</b> Elle ne peut pas être choisie librement : elle dépend du nombre de pôles de l'alternateur pour rester à 50 Hz. Le choix « conseillé » est indiqué.</td></tr>
+  <tr><td class="n">3</td><td><b>Avant / après :</b> le tableau compare la machine d'origine et la machine modifiée, ligne par ligne.</td></tr>
+  <tr><td class="n">4</td><td><b>Le personnage de 1,75 m</b> reste à la même taille : il montre si la machine devient énorme ou minuscule.</td></tr>
+</table>
+
+<h3>Onglet « Maintenance » : l'entretien sur 30 ans</h3>
+<img src="img/07-turbine-maintenance.png" width="640">
+<p class="cap">En haut, les heures de marche et le nombre de démarrages par an. En dessous, un calendrier sur 30 ans : chaque trait orange est une intervention (inspection, réparation, révision). Faire tourner la machine loin de son meilleur rendement, ou la démarrer souvent, rapproche les traits.</p>
+
+<h3>Le bouton « Coupe »</h3>
+<img src="img/08-turbine-coupe.png" width="640">
+<p class="cap">La turbine coupée en deux : on voit la roue dorée au centre, entourée de la bâche spirale qui amène l'eau tout autour.</p>
+
+<h2>7. L'écran « Démarrage »</h2>
+<p>Cet écran montre, comme dans un film, comment un opérateur démarre un groupe depuis la salle de commande. La machine est en coupe, et la caméra suit chaque étape.</p>
+<img src="img/annot/09-demarrage-depart.png" width="640">
+<table>
+  <tr><td class="n">1</td><td><b>Démarrer le groupe</b> lance la séquence. Réinitialiser revient au début.</td></tr>
+  <tr><td class="n">2</td><td><b>Vitesse de lecture</b> : ×0,5 (plus lent) à ×4 (plus rapide).</td></tr>
+  <tr><td class="n">3</td><td><b>Le synchronoscope</b>, un cadran utilisé dans les vraies salles de commande (expliqué à l'étape 6).</td></tr>
+  <tr><td class="n">4</td><td><b>Les valeurs en direct</b> : pression, vanne, ouverture, vitesse, fréquence, tension, disjoncteur, débit, puissance.</td></tr>
+  <tr><td class="n">5</td><td><b>Les 7 étapes.</b> Celle en cours s'allume. Vous pouvez cliquer sur une étape pour y aller directement.</td></tr>
+  <tr><td class="n">6</td><td><b>Comment lire la vue</b> : bleu pour l'eau, doré pour les directrices, ambre pour la roue qui tourne, vert pour l'électricité.</td></tr>
+</table>
+
+<h3>Les 7 étapes, simplement</h3>
+<table>
+  <tr><th style="width:28pt">N°</th><th style="width:130pt">Étape</th><th>Ce qui se passe</th></tr>
+  <tr><td>1</td><td>Remplir la conduite</td><td>On remplit doucement le tuyau d'eau. Trop vite, l'air resterait coincé et créerait un choc dangereux (le « coup de bélier »).</td></tr>
+  <tr><td>2</td><td>Ouvrir la vanne</td><td>La grosse vanne devant la turbine s'ouvre. L'eau remplit la spirale autour de la machine, mais rien ne tourne encore.</td></tr>
+  <tr><td>3</td><td>Entrouvrir</td><td>Des petites portes dorées (les directrices) s'ouvrent un peu, d'environ 10 %. La roue commence à tourner.</td></tr>
+  <tr><td>4</td><td>Monter en vitesse</td><td>La machine accélère jusqu'à une vitesse précise (214 tr/min à Serre-Ponçon), imposée par la fréquence du réseau.</td></tr>
+  <tr><td>5</td><td>Exciter</td><td>On envoie du courant dans le rotor : il devient un aimant. La machine produit maintenant une tension, mais n'est pas encore branchée.</td></tr>
+  <tr><td>6</td><td>Synchroniser</td><td>Avant de brancher, la machine doit être parfaitement « au pas » avec le réseau. L'aiguille du synchronoscope ralentit ; quand elle s'arrête en haut, on branche (le disjoncteur se ferme).</td></tr>
+  <tr><td>7</td><td>Prendre la charge</td><td>On ouvre davantage les directrices. La puissance monte doucement et part sur le réseau.</td></tr>
+</table>
+<img src="img/annot/12-demarrage-synchro.png" width="640">
+<p class="cap">Étape 6. (1) Le titre et l'explication de l'étape. (2) L'aiguille tourne encore un peu : l'écart n'est plus que de 0,04 Hz. (3) La machine tourne à 214,5 tr/min. (4) Le disjoncteur est encore « ouvert », donc pas encore branché.</p>
+<img src="img/13-demarrage-charge.png" width="640">
+<p class="cap">Étape 7 : le groupe est branché et envoie sa puissance sur le réseau.</p>
+
+<h2>8. L'écran « Simulation »</h2>
+<p>Ici, le temps passe. Le simulateur fait fonctionner la centrale heure par heure pendant plusieurs jours, en tenant compte de l'eau qui arrive dans le lac et du prix de l'électricité.</p>
+<img src="img/annot/14-simulation.png" width="640">
+<table>
+  <tr><td class="n">1</td><td><b>Les réglages de la simulation :</b> la stratégie (par exemple produire seulement aux heures où l'électricité est chère), la durée en jours, l'eau qui arrive dans le lac, et le prix de l'électricité.</td></tr>
+  <tr><td class="n">2</td><td><b>Lecture :</b> le bouton ▶ fait avancer le temps, ×1 à ×48 règle la vitesse, et le curseur permet d'aller à n'importe quelle heure.</td></tr>
+  <tr><td class="n">3</td><td><b>L'instant choisi</b> : jour et heure, puissance produite, niveau du lac, débit, prix.</td></tr>
+  <tr><td class="n">4</td><td><b>Le graphique :</b> en orange la puissance produite heure par heure, en bleu le niveau du lac. Les barres montrent les heures de production.</td></tr>
+  <tr><td class="n">5</td><td><b>Le bilan :</b> énergie produite, estimation sur un an, taux d'utilisation, recettes indicatives, eau perdue et niveau final du lac.</td></tr>
+  <tr><td class="n">6</td><td><b>Exporter</b> les résultats et les calculs dans un fichier à ouvrir avec Excel.</td></tr>
+</table>
+<h3>Essayez</h3>
+<p>Changez la stratégie dans le menu (1), puis appuyez sur ▶. Comparez l'énergie produite et les recettes dans le bilan (5).</p>
+
+<h2>9. L'écran « Comparer »</h2>
+<p>Cet écran aide à choisir la bonne turbine pour un site.</p>
+<img src="img/annot/15-comparer.png" width="640">
+<table>
+  <tr><td class="n">1</td><td><b>La carte des turbines.</b> En hauteur : la chute ; de gauche à droite : le débit. Chaque zone colorée est une famille de turbine et montre où elle fonctionne bien. En bas les petites chutes avec beaucoup d'eau (Kaplan, bulbe), en haut les grandes chutes avec peu d'eau (Pelton).</td></tr>
+  <tr><td class="n">2</td><td><b>Le point orange</b> : votre site. La famille dont la zone contient ce point est la bonne (ici, Francis).</td></tr>
+  <tr><td class="n">3</td><td><b>Compatibles / Toutes</b> : voir seulement les turbines qui marchent sur ce site, ou toute la bibliothèque.</td></tr>
+  <tr><td class="n">4</td><td><b>Le classement</b> des turbines avec la puissance obtenue. « Installer » la met dans la centrale ; « Ouvrir la page » ouvre sa fiche.</td></tr>
+</table>
+
+<h2>10. Trois petits exercices pour s'entraîner</h2>
+<h3>Exercice 1 : la hauteur fait la puissance</h3>
+<ol>
+  <li>Sur l'écran Centrale, notez la puissance livrée (335 MW à Serre-Ponçon).</li>
+  <li>Baissez le niveau de la retenue de 775 m à 740 m.</li>
+  <li>Regardez la puissance : elle baisse, parce que la chute est plus petite.</li>
+</ol>
+<h3>Exercice 2 : la mauvaise turbine</h3>
+<ol>
+  <li>Cliquez sur l'étiquette « Turbine », puis sur l'onglet Remplacer.</li>
+  <li>Installez une Kaplan. Le simulateur affiche un avertissement : elle est faite pour de petites chutes.</li>
+  <li>Revenez à l'écran Centrale et lisez les alertes à droite. Puis réinstallez la Francis.</li>
+</ol>
+<h3>Exercice 3 : regarder un démarrage</h3>
+<ol>
+  <li>Allez sur l'écran Démarrage et appuyez sur « Démarrer le groupe ».</li>
+  <li>À l'étape 6, regardez l'aiguille du synchronoscope ralentir puis s'arrêter en haut.</li>
+  <li>Changez de centrale (en haut à gauche) et recommencez : la vitesse et la puissance ne sont plus les mêmes.</li>
+</ol>
+
+<h2>11. Si quelque chose ne marche pas</h2>
+<table>
+  <tr><th style="width:170pt">Problème</th><th>Que faire</th></tr>
+  <tr><td>La page ne s'ouvre pas</td><td>Vérifiez que le terminal avec <code>npm run dev</code> est toujours ouvert, puis rechargez la page (touche F5).</td></tr>
+  <tr><td>La 3D est noire ou figée</td><td>Rechargez la page. Utilisez Chrome ou Edge à jour.</td></tr>
+  <tr><td>Le texte est en anglais</td><td>Choisissez FR en haut à droite, ou ajoutez <code>?lang=fr</code> à l'adresse.</td></tr>
+  <tr><td>J'ai tout déréglé</td><td>Rechargez la page (touche F5) : la centrale revient à ses valeurs d'origine. Seule la langue choisie est gardée.</td></tr>
+  <tr><td>Un mot est incompris</td><td>Regardez le tableau du chapitre 2, ou l'onglet Calculs de l'équipement.</td></tr>
+</table>
+<p class="cap">Les données des machines et des centrales viennent de sources publiques citées dans le simulateur. Les textures 3D viennent de Poly Haven (licence libre CC0).</p>
+
+</body>
+</html>
