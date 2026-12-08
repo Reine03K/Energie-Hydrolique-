@@ -1,4 +1,4 @@
-// 3D page: the plant in its valley, live readouts, parameters, energy chain.
+// Home page: the plant in its valley, live readouts, parameters, energy chain.
 import { state, recompute, subscribe, liveValues, CATALOG, PRESETS } from '../app/state.js';
 import { el, fill, fmt, fmtP, splitP, turbineLabel, genLabel, trLabel } from '../app/format.js';
 import { t, LANGUAGES } from '../i18n/index.js';
@@ -6,7 +6,7 @@ import { numField, selectField, energyChain, allFlags, flagBlock } from '../ui/b
 import { getLandscape } from '../app/scenes.js';
 import { go } from '../app/router.js';
 
-let unsub = null, root = null, controlsTarget = null;
+let unsub = null, root = null;
 const open = { site: true, penstock: false, groups: true, grid: false };
 
 export function turbineOptions() {
@@ -21,7 +21,6 @@ export const generatorOptions = () => [{ value: 'auto', label: t('ui.auto') }, .
 export const transformerOptions = () => [{ value: 'auto', label: t('ui.auto') }, ...CATALOG.transformers.map((x) => ({ value: x.id, label: trLabel(x) }))];
 
 export function mount(container) {
-  controlsTarget = null;
   root = el('section', { class: 'v-plant' });
   const stage = el('div', { class: 'stage' });
   root.append(stage,
@@ -111,12 +110,10 @@ function section(key, title, body) {
   return d;
 }
 
-/** Parameter panel. target: element to render into (the settings drawer of the home page), else the left dock. */
-export function renderControls(target) {
-  if (target !== undefined) controlsTarget = target;
-  const box = controlsTarget || root?.querySelector('#dock-left');
-  if (!box) return;
+export function renderControls() {
+  if (!root) return;
   const c = state.config;
+  const box = root.querySelector('#dock-left');
   const ch = () => recompute();
   const site = [
     numField(t('ui.upperLevel'), c, 'site.upperLevel', { unit: 'm', step: 0.5, slider: [c.site.levelMin, c.site.levelMax, 0.1], onChange: ch }),

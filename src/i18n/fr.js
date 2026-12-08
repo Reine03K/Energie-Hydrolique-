@@ -243,14 +243,6 @@ export default {
     generatorNote: "La turbine tourne à {n} tr/min. Si les pôles donnent une autre vitesse, les deux machines ne peuvent pas être accouplées sur le même arbre.",
     transformerIntro: "Un transformateur plus petit coûte moins cher mais chauffe plus : l'isolant vieillit deux fois plus vite tous les 6 °C au-dessus de 98 °C (CEI 60076-7). Son côté basse tension doit correspondre à l'alternateur.",
   },
-  path: {
-    lede: "L'eau du lac descend de {H} m dans la conduite, fait tourner {n} turbines à {Q} m³/s et sort de la centrale en {P} d'électricité.",
-    toGrid: 'livrés au réseau', efficiency: 'rendement global', units: 'groupes en marche',
-    settings: 'Réglages', close: 'Fermer', view3d: 'Vue 3D', startup: 'Voir un démarrage',
-    head: 'Chute brute', grid: 'Réseau', rpm: 'tr/min',
-    sReservoir: 'chute {H} m', sPenstock: 'pertes {h} m', sLine: 'ligne {km} km',
-    aria: 'Coupe de la centrale : lac, barrage, conduite, turbine, alternateur, transformateur, ligne vers le réseau',
-  },
   plantTypes: {
     reservoir: { name: 'Lac / barrage (haute chute)', desc: 'Un barrage retient un grand lac. L\'eau stockée est turbinée quand le réseau en a besoin. Exemples : Serre-Ponçon, Three Gorges, Itaipu.', pros: 'Pilotable, stockage saisonnier, démarrage en quelques minutes.', cons: 'Ouvrage coûteux, ennoiement de vallées, impact sur les sédiments et les poissons.' },
     runOfRiver: { name: 'Fil de l\'eau', desc: 'La centrale turbine le débit de la rivière au moment où il arrive, presque sans stockage. Exemples : centrales du Rhin et du Rhône.', pros: 'Production de base régulière, faible impact de retenue.', cons: 'Pas de stockage : la production suit le débit de la rivière.' },

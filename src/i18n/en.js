@@ -243,14 +243,6 @@ export default {
     generatorNote: 'The turbine turns at {n} rpm. If the poles give another speed, the two machines cannot be coupled on the same shaft.',
     transformerIntro: 'A smaller transformer is cheaper but runs hotter: insulation ages twice as fast for every 6 °C above 98 °C (IEC 60076-7). Its low-voltage side must match the generator.',
   },
-  path: {
-    lede: 'Water from the lake drops {H} m through the penstock, turns {n} turbines at {Q} m³/s and leaves the plant as {P} of electricity.',
-    toGrid: 'delivered to the grid', efficiency: 'overall efficiency', units: 'units running',
-    settings: 'Settings', close: 'Close', view3d: '3D view', startup: 'See a start-up',
-    head: 'Gross head', grid: 'Grid', rpm: 'rpm',
-    sReservoir: 'head {H} m', sPenstock: 'losses {h} m', sLine: 'line {km} km',
-    aria: 'Cross-section of the plant: lake, dam, penstock, turbine, generator, transformer, line to the grid',
-  },
   plantTypes: {
     reservoir: { name: 'Reservoir / dam (high head)', desc: 'A dam holds a large lake. Stored water is turbined when the grid needs it. Examples: Serre-Ponçon, Three Gorges, Itaipu.', pros: 'Dispatchable, seasonal storage, starts in minutes.', cons: 'Costly structure, flooded valleys, impact on sediment and fish.' },
     runOfRiver: { name: 'Run-of-river', desc: 'The plant turbines the river flow as it arrives, with almost no storage. Examples: Rhine and Rhône plants.', pros: 'Steady base-load output, small reservoir impact.', cons: 'No storage: output follows the river flow.' },
