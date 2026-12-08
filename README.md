@@ -21,6 +21,19 @@ Puis ouvrir http://localhost:5173 dans le navigateur.
 Lancer les tests du moteur de calcul : `npm test` (16 tests, dont 5 de validation sur la
 production annuelle réelle de Serre-Ponçon, Génissiat, La Rance, Three Gorges et Itaipu).
 
+## Les pages
+
+| Adresse | Page |
+|---|---|
+| `#/` | **Centrale** : la centrale dans sa vallée (lac avec reflets, barrage, conduite, usine vitrée, transformateurs, poste, ligne). Repères numérotés cliquables, flux d'eau (cyan) et d'électricité (ambre) animés, chaîne d'énergie en bas, paramètres à gauche, production à droite. |
+| `#/equipment/<élément>/<groupe>` | **Page équipement** (turbine, alternateur, transformateur, conduite, retenue, barrage, ligne) : grand modèle 3D en rotation, vue en coupe, jauges en direct, onglets Fiche / Calculs / Remplacer / Maintenance. |
+| `#/simulation` | **Simulation** heure par heure : la vue 3D, le relevé, le graphique et le curseur avancent ensemble (lecture ×1 à ×48). |
+| `#/compare` | **Comparer** : abaque de choix des turbines et classement de toute la bibliothèque sur ce site. |
+
+Raccourcis sur une page équipement : flèches gauche / droite pour passer à l'élément suivant,
+Échap pour revenir à la centrale. On peut ouvrir directement une centrale et une langue :
+`http://localhost:5173/?plant=grand-maison&lang=fr#/equipment/turbine/0`.
+
 ## Ce qu'on peut faire
 
 - Choisir une centrale de départ : Grand'Maison et Montézic (STEP EDF), Serre-Ponçon (lac),
@@ -28,21 +41,16 @@ production annuelle réelle de Serre-Ponçon, Génissiat, La Rance, Three Gorges
   Itaipu, Bieudron (très haute chute), petite centrale.
 - Tout modifier : niveaux, superficie de la retenue, conduite forcée (matériau, longueur,
   diamètre, nombre, temps de fermeture), groupes (turbine, nombre, ouverture, alternateur,
-  transformateur), réseau.
-- Cliquer sur chaque élément en 3D : fiche, avantages et inconvénients, caractéristiques,
-  domaine d'emploi, courbe de rendement, calculs détaillés avec formules et sources.
+  transformateur), réseau. Le paysage 3D suit : chute, taille du lac, longueur de conduite,
+  nombre de groupes, niveau du lac.
+- Remplacer un équipement depuis sa page : chaque élément de la bibliothèque est essayé à la
+  place de l'actuel, avec l'écart de puissance livrée et la raison d'une incompatibilité.
 - Voir les alertes : turbine hors de sa plage de chute, alternateur à la mauvaise vitesse ou
   fréquence, surcharge, cavitation, coup de bélier, pertes de charge, vieillissement du transformateur.
-- Simuler dans le temps (heure par heure) : niveau de la retenue, puissance, pompage, marée,
-  énergie, facteur de charge, recettes indicatives, eau déversée.
-- Prévoir la maintenance selon le régime de fonctionnement.
-- Comparer toutes les turbines de la bibliothèque sur le même site, avec l'abaque de choix
-  (chute / débit par groupe) et la raison de chaque incompatibilité.
-- Voir « où part l'énergie » : pertes de la conduite, de la turbine, de l'alternateur,
-  du transformateur et de la ligne.
+- Simuler dans le temps : niveau, puissance, pompage, marée, énergie, facteur de charge,
+  recettes indicatives, eau déversée.
+- Prévoir la maintenance selon le régime (calendrier sur 30 ans par groupe).
 - Exporter la simulation heure par heure et tous les calculs en CSV (ouvrable dans Excel).
-- Ouvrir directement une vue : `http://localhost:5173/?plant=grand-maison&select=turbine:1&lang=fr`
-  (pratique pour une présentation).
 
 ## Modèles 3D (Blender)
 
@@ -64,8 +72,10 @@ le modèle Pelton. Crossflow et vis d'Archimède gardent une forme simple géné
 | `src/engine/` | Moteur de calcul (JavaScript pur, testé) : hydraulique, turbines, électrique, temps, maintenance |
 | `src/data/` | Bibliothèque d'équipements et centrales de départ, avec leurs sources |
 | `src/i18n/` | Traductions. Ajouter une langue : copier `en.js`, traduire, l'ajouter dans `index.js` |
-| `src/scene/` | Scène 3D (Three.js), générée à partir des paramètres |
-| `src/main.js` | Interface : panneaux, fiches, graphiques |
+| `src/scene/` | 3D (Three.js) : `landscape.js` (vallée et centrale), `studio.js` (vue équipement), `assets.js`, `textures.js` |
+| `src/views/` | Les quatre pages |
+| `src/ui/` | Éléments d'interface communs : champs, fiches, calculs, graphiques, chaîne d'énergie |
+| `src/app/` | État, routeur, formats |
 | `tests/` | Tests du moteur de calcul |
 | `docs/CALCULS.md` | Toutes les formules expliquées, avec leurs hypothèses |
 
