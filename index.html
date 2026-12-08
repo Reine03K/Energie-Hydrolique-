@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hydropower Simulator 3D</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <header id="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">≋</span>
+      <div><h1 id="app-title"></h1><p id="app-subtitle"></p></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+    <label class="lang"><span id="lang-label"></span><select id="lang-select"></select></label>
+  </header>
+  <main id="layout">
+    <aside id="left">
+      <nav class="tabs" id="tabs"></nav>
+      <div id="tab-body"></div>
+    </aside>
+    <section id="center">
+      <div id="viewport"></div>
+      <div id="hint"></div>
+      <div id="timeline" hidden>
+        <button id="play" type="button">▶</button>
+        <input id="time-slider" type="range" min="0" max="0" value="0" />
+        <span id="time-readout"></span>
+      </div>
+    </section>
+    <aside id="right">
+      <div id="info"></div>
+    </aside>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
