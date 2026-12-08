@@ -4,7 +4,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { concreteTexture, flowMaterial } from './textures.js';
+import { flowMaterial } from './textures.js';
+import { pbr, applyPBR, hdrEnvironment, HALL_HDR } from './realTextures.js';
 
 const TAU = Math.PI * 2;
 const N_GATES = 20, N_STAY = 12, N_BLADES = 13, N_POLES = 28;
@@ -12,7 +13,7 @@ const N_GATES = 20, N_STAY = 12, N_BLADES = 13, N_POLES = 28;
 // ---- geometry helpers ----
 /** Spiral case: a tube whose radius shrinks along the spiral. */
 function spiralGeometry(turn, rc0, r0, r1, seg = 140, ring = 28) {
-  const pos = [], idx = [];
+  const pos = [], idx = [], uv = [];
   for (let i = 0; i <= seg; i++) {
     const u = i / seg;
     const th = -Math.PI / 2 + u * turn;
@@ -23,6 +24,7 @@ function spiralGeometry(turn, rc0, r0, r1, seg = 140, ring = 28) {
       const a = (j / ring) * TAU;
       const radial = Math.cos(a) * r, y = Math.sin(a) * r;
       pos.push(cx + Math.cos(th) * radial, y, cz + Math.sin(th) * radial);
+      uv.push(u * 6, j / ring);
     }
   }
   for (let i = 0; i < seg; i++) for (let j = 0; j < ring; j++) {
@@ -31,6 +33,7 @@ function spiralGeometry(turn, rc0, r0, r1, seg = 140, ring = 28) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
@@ -84,6 +87,8 @@ export class UnitScene {
     this.scene = new THREE.Scene();
     this.scene.environment = new THREE.PMREMGenerator(this.renderer).fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.55;
+    // real machine-hall lighting (HDR photo) once it is loaded
+    hdrEnvironment(this.renderer, HALL_HDR).then((env) => { this.scene.environment = env; this.scene.environmentIntensity = 0.75; }).catch(() => {});
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 400);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -114,7 +119,6 @@ export class UnitScene {
   build() {
     const S = this.scene;
     const clipped = [this.clip];
-    const conc = concreteTexture(); conc.repeat.set(3, 1.5);
     const M = {
       casing: new THREE.MeshStandardMaterial({ color: 0x2f5168, roughness: 0.45, metalness: 0.55, side: THREE.DoubleSide, clippingPlanes: clipped, clipShadows: true }),
       casingIn: new THREE.MeshStandardMaterial({ color: 0x8a5a3c, roughness: 0.8, metalness: 0.2, side: THREE.BackSide, clippingPlanes: clipped }),
@@ -126,11 +130,17 @@ export class UnitScene {
       stator: new THREE.MeshStandardMaterial({ color: 0x3a3f44, roughness: 0.55, metalness: 0.7, side: THREE.DoubleSide, clippingPlanes: clipped }),
       copper: new THREE.MeshStandardMaterial({ color: 0xb4643a, roughness: 0.35, metalness: 0.9, emissive: 0x000000 }),
       rotor: new THREE.MeshStandardMaterial({ color: 0x5b636a, roughness: 0.4, metalness: 0.85 }),
-      concrete: new THREE.MeshStandardMaterial({ map: conc, color: 0xbdb8ae, roughness: 0.95, side: THREE.DoubleSide, clippingPlanes: clipped }),
+      concrete: new THREE.MeshStandardMaterial({ color: 0xb7c0c6, roughness: 1, side: THREE.DoubleSide, clippingPlanes: clipped }),
       floor: new THREE.MeshStandardMaterial({ color: 0x55595d, roughness: 0.8, metalness: 0.1, clippingPlanes: clipped }),
       amber: new THREE.MeshStandardMaterial({ color: 0xf5a524, roughness: 0.5, metalness: 0.3 }),
       water: new THREE.MeshPhysicalMaterial({ color: 0x2a8fb8, roughness: 0.1, transparent: true, opacity: 0.0, depthWrite: false, side: THREE.DoubleSide, clippingPlanes: clipped }),
     };
+    applyPBR(M.concrete, pbr('concrete_wall_008', '1k', [4, 1.5]), { normalScale: 1.2 });
+    applyPBR(M.floor, pbr('concrete_wall_008', '1k', [6, 6]), { normalScale: 0.8 });
+    M.floor.color.set(0x8a8a86);
+    applyPBR(M.casing, pbr('metal_plate', '1k', [6, 2], { color: false }), { normalScale: 0.6, roughness: 0.9 });
+    applyPBR(M.stator, pbr('metal_plate', '1k', [4, 1], { color: false }), { normalScale: 0.5, roughness: 1 });
+    applyPBR(M.steelClip, pbr('metal_plate', '1k', [3, 1], { color: false }), { normalScale: 0.4, roughness: 0.8 });
     this.M = M;
     const add = (geo, mat, x = 0, y = 0, z = 0, parent = S) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
 

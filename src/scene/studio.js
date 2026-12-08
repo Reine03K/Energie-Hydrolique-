@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { loadModels, buildTurbine, buildGenerator, buildTransformer, pylonGeometry, archDamGeometry } from './assets.js';
-import { concreteTexture, waterNormals, flowMaterial } from './textures.js';
+import { waterNormals, flowMaterial } from './textures.js';
+import { pbr, applyPBR, hdrEnvironment, HALL_HDR } from './realTextures.js';
 
 /** Simple standing figure, 1.75 m tall in metres, with a safety helmet. */
 function personModel() {
@@ -42,6 +43,7 @@ export class Studio {
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.5;
+    hdrEnvironment(this.renderer, HALL_HDR).then((env) => { this.scene.environment = env; this.scene.environmentIntensity = 0.7; }).catch(() => {});
     this.camera = new THREE.PerspectiveCamera(32, 1, 0.1, 500);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
@@ -173,8 +175,7 @@ export class Studio {
       const ring = new THREE.Mesh(new THREE.TorusGeometry(R + 0.05, 0.09, 8, 48), new THREE.MeshStandardMaterial({ color: 0x23282d, metalness: 0.6, roughness: 0.5 }));
       ring.rotation.y = Math.PI / 2; ring.position.set(x, R + 1.2, 0); g.add(ring);
     }
-    const tex = concreteTexture(); tex.repeat.set(1, 1);
-    const conc = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 });
+    const conc = applyPBR(new THREE.MeshStandardMaterial({ color: 0xb7c0c6 }), pbr('concrete_wall_008', '1k', [1, 1]));
     for (const x of [-3, 3]) { const s = new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, 3.6), conc); s.position.set(x, 0.7, 0); g.add(s); }
     // water inside, with flowing dashes
     const water = new THREE.Mesh(new THREE.CylinderGeometry(R - 0.2, R - 0.2, L - 0.1, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0x1f6f8b, roughness: 0.1, transparent: true, opacity: 0.55, normalMap: waterNormals() }));
@@ -194,12 +195,11 @@ export class Studio {
 
   damModel(spec) {
     const g = new THREE.Group();
-    const tex = concreteTexture(); tex.repeat.set(6, 2);
-    const conc = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 });
+    const conc = applyPBR(new THREE.MeshStandardMaterial({ color: 0xb7c0c6 }), pbr('concrete_wall_008', '1k', [6, 2]));
     const R = 9, a = 0.75;
     const dam = new THREE.Mesh(archDamGeometry(R, a, 0, 5, 1.6, 0.6), conc);
     dam.position.x = R - 4; g.add(dam);
-    const rock = new THREE.MeshStandardMaterial({ color: 0x6f6a61, roughness: 1, flatShading: true });
+    const rock = applyPBR(new THREE.MeshStandardMaterial({ color: 0xb0aaa0 }), pbr('aerial_rocks_02', '2k', [2, 2]), { normalScale: 1.5 });
     for (const s of [-1, 1]) {
       const m = new THREE.Mesh(new THREE.DodecahedronGeometry(3.4, 1), rock);
       m.scale.set(1.5, 1.1, 1); m.position.set(1.6, 2, s * 7.6); g.add(m);

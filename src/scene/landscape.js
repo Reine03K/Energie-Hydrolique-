@@ -8,7 +8,8 @@ import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRe
 import { Water } from 'three/examples/jsm/objects/Water.js';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { fbm, ridged, waterNormals, concreteTexture, foamTexture, flowMaterial, detailTextures } from './textures.js';
+import { fbm, ridged, waterNormals, foamTexture, flowMaterial, detailTextures } from './textures.js';
+import { pbr, applyPBR } from './realTextures.js';
 import { loadModels, buildTurbine, buildGenerator, buildTransformer, pylonGeometry, gantryGeometry, breakerGeometry, archDamGeometry } from './assets.js';
 
 const { clamp, lerp } = THREE.MathUtils;
@@ -129,8 +130,8 @@ export class Landscape {
 
     this.root = new THREE.Group();
     this.scene.add(this.root);
-    this.concrete = concreteTexture();
-    this.matConcrete = new THREE.MeshStandardMaterial({ map: this.concrete, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+    this.concrete = pbr('concrete_wall_008', '1k', [8, 2]);
+    this.matConcrete = applyPBR(new THREE.MeshStandardMaterial({ color: 0xc4cacd, metalness: 0, side: THREE.DoubleSide }), this.concrete, { normalScale: 1.3 });
     this.matSteel = new THREE.MeshStandardMaterial({ color: 0x47515a, roughness: 0.38, metalness: 0.8 });
     this.matDark = new THREE.MeshStandardMaterial({ color: 0x23282d, roughness: 0.6, metalness: 0.5 });
     this.matLattice = new THREE.MeshStandardMaterial({ color: 0x8d969c, roughness: 0.45, metalness: 0.85 });
@@ -276,7 +277,9 @@ export class Landscape {
     }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const det = detailTextures();
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, map: det.map, normalMap: det.normal, normalScale: new THREE.Vector2(0.45, 0.45) }));
+    // photographed rock relief (Poly Haven) for the normal and roughness, procedural grey modulation for the colour
+    const rocks = pbr('aerial_rocks_02', '2k', [0.22, 0.22], { color: false });
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, map: det.map, normalMap: rocks.normalMap, roughness: 0.95, normalScale: new THREE.Vector2(0.7, 0.7) }));
     mesh.receiveShadow = true;
     mesh.castShadow = true;
     this.root.add(mesh);
@@ -319,7 +322,7 @@ export class Landscape {
     const span = L.gorgeW + 9;
     const yBase = L.bedUp - 6, yCrest = L.H + 1.5;
     const tb = clamp(L.Dh * 0.22, 4, 12), tc = 3;
-    this.concrete.repeat.set(8, 2);
+    this.concrete.setRepeat(8, 2);
     let chute;
     if (L.arch) {
       const R = span * 1.5, a = Math.asin(span / R);
