@@ -5,7 +5,7 @@
 import { G, waterDensity, waterViscosity, vapourHead, atmosphericHead } from './physics.js';
 import {
   typeParams, ratedFlow, turbineEfficiency, specificSpeed, criticalSigma,
-  synchronousSpeed, polesForSpeed,
+  synchronousSpeed, polesForSpeed, designTurbine,
 } from './turbine.js';
 
 const step = (id, value, unit, formula, vars = {}) => ({ id, value, unit, formula, vars });
@@ -61,9 +61,11 @@ export function computePlant(config, catalog) {
 
   // Resolve equipment of each group
   const groups = config.groups.map((grp) => {
-    const turbine = catalog.turbines.find((t) => t.id === grp.turbineId);
-    const generator = resolveGenerator(grp, turbine, catalog, f);
-    const transformer = resolveTransformer(grp, generator, catalog);
+    const turbine = designTurbine(catalog.turbines.find((t) => t.id === grp.turbineId), grp.design, f);
+    let generator = resolveGenerator(grp, turbine, catalog, f);
+    if (grp.genDesign) generator = { ...generator, ...grp.genDesign, custom: true };
+    let transformer = resolveTransformer(grp, generator, catalog);
+    if (grp.trDesign) transformer = { ...transformer, ...grp.trDesign, custom: true };
     const Qr = ratedFlow(turbine, rho, G);
     return { cfg: grp, turbine, generator, transformer, Qr, params: typeParams(turbine) };
   });

@@ -73,3 +73,36 @@ export function polesForSpeed(frequency, speed) {
   const pairs = Math.max(1, Math.round((60 * frequency) / speed));
   return pairs * 2;
 }
+
+/**
+ * A turbine re-dimensioned by the user, derived from a base machine with the affinity laws
+ * of geometrically similar runners (IEC 60193): Q ∝ D²·√H, P ∝ D²·H^1.5, n ∝ √H / D.
+ * design: { D, H, jets, hs, poles } — any field left out keeps the base value.
+ * The speed is rounded to a synchronous speed (n = 120 f / p) unless the machine has a gearbox.
+ */
+export function designTurbine(base, design, frequency = 50) {
+  if (!design) return base;
+  const D0 = base.runnerDiameter_m, H0 = base.ratedHead_m;
+  const D = design.D ?? D0, H = design.H ?? H0;
+  const jets = base.jets ? (design.jets ?? base.jets) : undefined;
+  const k = (D / D0) ** 2 * (H / H0) ** 1.5 * (base.jets ? jets / base.jets : 1);
+  const nIdeal = base.ratedSpeed_rpm * (D0 / D) * Math.sqrt(H / H0);
+  let n = nIdeal, poles;
+  if (!base.gearbox) {
+    poles = design.poles ?? polesForSpeed(frequency, nIdeal);
+    n = synchronousSpeed(frequency, poles);
+  }
+  return {
+    ...base,
+    custom: true,
+    runnerDiameter_m: D,
+    ratedHead_m: H,
+    headRange_m: [base.headRange_m[0] * (H / H0), base.headRange_m[1] * (H / H0)],
+    ratedPower_MW: base.ratedPower_MW * k,
+    ratedSpeed_rpm: n,
+    idealSpeed_rpm: nIdeal,
+    designPoles: poles,
+    jets,
+    settingHeight_m: design.hs ?? base.settingHeight_m,
+  };
+}

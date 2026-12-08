@@ -98,3 +98,17 @@ test('compare tries every turbine of the catalog', () => {
   assert.equal(res.length, CATALOG.turbines.length);
   assert.ok(res[0].ok);
 });
+
+test('designTurbine follows the affinity laws and snaps to a synchronous speed', async () => {
+  const { designTurbine } = await import('../src/engine/turbine.js');
+  const base = CATALOG.turbines.find((x) => x.id === 'francis-serre-poncon');
+  assert.equal(designTurbine(base, null), base);
+  const big = designTurbine(base, { D: base.runnerDiameter_m * 1.2 }, 50);
+  assert.ok(Math.abs(big.ratedPower_MW / base.ratedPower_MW - 1.44) < 1e-9);
+  // n = 120 f / p with an even number of poles
+  assert.equal(big.designPoles % 2, 0);
+  assert.ok(Math.abs(big.ratedSpeed_rpm - 6000 / big.designPoles) < 1e-9);
+  assert.ok(big.ratedSpeed_rpm < base.ratedSpeed_rpm);
+  const higher = designTurbine(base, { H: base.ratedHead_m * 4 }, 50);
+  assert.ok(Math.abs(higher.ratedPower_MW / base.ratedPower_MW - 8) < 1e-9);
+});

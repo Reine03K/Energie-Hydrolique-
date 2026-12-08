@@ -7,6 +7,27 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { loadModels, buildTurbine, buildGenerator, buildTransformer, pylonGeometry, archDamGeometry } from './assets.js';
 import { concreteTexture, waterNormals, flowMaterial } from './textures.js';
 
+/** Simple standing figure, 1.75 m tall in metres, with a safety helmet. */
+function personModel() {
+  const g = new THREE.Group();
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x3d4a57, roughness: 0.85 });
+  const vest = new THREE.MeshStandardMaterial({ color: 0xe8792b, roughness: 0.7 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0xc89a7a, roughness: 0.8 });
+  const helmet = new THREE.MeshStandardMaterial({ color: 0xf5f2e8, roughness: 0.45 });
+  const part = (geo, mat, x, y, z, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; g.add(m); return m; };
+  for (const s of [-1, 1]) {
+    part(new THREE.CapsuleGeometry(0.075, 0.72, 4, 10), cloth, s * 0.1, 0.45, 0);
+    part(new THREE.CapsuleGeometry(0.055, 0.56, 4, 10), cloth, s * 0.27, 1.12, 0, s * 0.12);
+    part(new THREE.SphereGeometry(0.05, 10, 8), skin, s * 0.31, 0.8, 0);
+  }
+  part(new THREE.CapsuleGeometry(0.17, 0.42, 4, 12), vest, 0, 1.16, 0).scale.set(1, 1, 0.65);
+  part(new THREE.SphereGeometry(0.1, 16, 12), skin, 0, 1.6, 0);
+  const hat = part(new THREE.SphereGeometry(0.118, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), helmet, 0, 1.63, 0);
+  hat.scale.set(1, 0.85, 1.08);
+  part(new THREE.CylinderGeometry(0.135, 0.135, 0.012, 20), helmet, 0, 1.635, 0.01);
+  return g;
+}
+
 export class Studio {
   constructor() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -82,6 +103,8 @@ export class Studio {
     await loadModels();
     if (token !== this.token) return;
     for (const c of [...this.holder.children]) this.holder.remove(c);
+    if (this.person) { this.scene.remove(this.person); this.person = null; }
+    this.holder.scale.setScalar(1);
     this.rotor = null; this.flows = [];
     const g = new THREE.Group();
     let axis = 'y';
@@ -117,7 +140,19 @@ export class Studio {
     this.camera.position.set(r * 1.55, c.y + r * 0.7, r * 1.95);
     this.camera.near = r / 100; this.camera.far = r * 30; this.camera.updateProjectionMatrix();
     this.setSpeed(spec.rpm ?? 0, spec.running ?? 0);
+    // a 1.75 m person next to the machine gives the real scale; the machine grows or shrinks around it
+    if (spec.meters) {
+      this.person = personModel();
+      this.person.scale.setScalar(spec.meters);
+      this.person.position.set(-r * 0.78, 0, r * 0.3);
+      this.person.rotation.y = 0.6;
+      this.scene.add(this.person);
+    }
+    this.setScale(spec.scale ?? 1);
   }
+
+  /** Scale the machine without moving the camera, so a change of size is visible. */
+  setScale(k) { this.holder.scale.setScalar(Math.max(0.2, Math.min(3, k))); }
 
   setSpeed(rpm, running) { this.speed = running ? (Math.min(rpm, 500) / 60) * 2 * Math.PI * 0.25 : 0; }
   setCut(on) {

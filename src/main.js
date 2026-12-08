@@ -14,11 +14,13 @@ import * as plantView from './views/plantView.js';
 import * as equipmentView from './views/equipmentView.js';
 import * as simulationView from './views/simulationView.js';
 import * as compareView from './views/compareView.js';
+import * as startupView from './views/startupView.js';
 
 defineRoute('/', plantView);
 defineRoute('/equipment/(\\w+)(?:/(\\d+))?', equipmentView);
 defineRoute('/simulation', simulationView);
 defineRoute('/compare', compareView);
+defineRoute('/startup', startupView);
 
 const bar = document.getElementById('bar');
 
@@ -40,6 +42,7 @@ function renderBar() {
     el('div', { class: 'plant-pick' }, el('span', { class: 'eyebrow' }, t('ui.preset')), plant),
     el('nav', { class: 'mainnav' },
       link('/', 'ui.navPlant', path === '/' || path.startsWith('/equipment')),
+      link('/startup', 'ui.navStartup', path === '/startup'),
       link('/simulation', 'ui.navSim', path === '/simulation'),
       link('/compare', 'ui.navCompare', path === '/compare')),
     el('div', { class: 'bar-live', title: t('ui.delivered') },

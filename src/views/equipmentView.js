@@ -6,6 +6,7 @@ import { t } from '../i18n/index.js';
 import { TYPE_INFO } from '../data/catalog.js';
 import { computePlant } from '../engine/plant.js';
 import { compareTurbines } from '../engine/compare.js';
+import { polesForSpeed } from '../engine/turbine.js';
 import { G } from '../engine/physics.js';
 import { numField, selectField, kv, calcBlock, stepsFor, flagBlock, sourcesBlock, prosCons, energyChain, drawEfficiency } from '../ui/blocks.js';
 import { getStudio } from '../app/scenes.js';
@@ -93,11 +94,16 @@ function render() {
   const key = `${kind}:${d.studio.type ?? ''}`;
   const studio = getStudio();
   if (key !== modelKey) { modelKey = key; studio.show(d.studio); }
-  else studio.setSpeed(d.studio.rpm ?? 0, d.studio.running ?? 0);
+  else { studio.setSpeed(d.studio.rpm ?? 0, d.studio.running ?? 0); studio.setScale(d.studio.scale ?? 1); }
   // panel with tabs
   const tabs = Object.keys(d.tabs);
   if (!tabs.includes(tab)) tab = 'sheet';
   const panel = root.querySelector('#eq-panel');
+  const active = document.activeElement;
+  if (tab === 'design' && d.live && active && panel.contains(active) && active.matches('input,select')) {
+    const out = panel.querySelector('.live-out');
+    if (out) { fill(out, d.live()); fill(root.querySelector('#eq-chain'), energyChain(r, { active: kind, onGo: (route) => go(`/equipment/${route}`) })); return; }
+  }
   const scroll = panel.querySelector('.tab-body')?.scrollTop ?? 0;
   const body = el('div', { class: 'tab-body' }, d.tabs[tab]());
   fill(panel, 
@@ -129,9 +135,9 @@ function describe(r) {
     const tb = g.turbine, info = TYPE_INFO[tb.type];
     const h = r.Hn / tb.ratedHead_m;
     return {
-      title: turbineLabel(tb),
+      title: tb.custom ? `${turbineLabel(tb)} · ${t('design.modified')}` : turbineLabel(tb),
       ref: tb.reference ? `${t('ui.reference')} · ${tb.reference}` : t('ui.typical'),
-      studio: { kind, type: tb.type, rpm: tb.ratedSpeed_rpm, running: g.running > 0 },
+      studio: { kind, type: tb.type, rpm: tb.ratedSpeed_rpm, running: g.running > 0, scale: tb.runnerDiameter_m / baseTurbine().runnerDiameter_m, meters: 6 / (baseTurbine().runnerDiameter_m * 2.2) },
       gauges: [
         { k: t('ui.shaftPower'), v: splitP(g.shaft)[0], u: splitP(g.shaft)[1], frac: g.shaft / tb.ratedPower_MW, level: lvl(g.shaft / tb.ratedPower_MW, 1.0, 1.1) },
         { k: t('ui.turbineEff'), v: fmt(g.etaT * 100, 1), u: '%', frac: g.etaT, mark: tb.peakEfficiency },
@@ -164,9 +170,11 @@ function describe(r) {
         replace: () => replaceTable(compareTurbines(c, CATALOG, gi).map((x) => {
           const tbx = CATALOG.turbines.find((y) => y.id === x.id);
           return { id: x.id, name: t(`types.${x.type}.name`), spec: `${fmtP(x.ratedPower)} · ${tbx.headRange_m[0]}-${tbx.headRange_m[1]} m${tbx.reference ? ` · ${tbx.reference}` : ''}`, delivered: x.delivered, eff: x.efficiency, ok: x.ok, why: x.dangers[0] };
-        }), tb.id, (id) => { const gg = c.groups[gi]; gg.turbineId = id; gg.generatorId = 'auto'; gg.transformerId = 'auto'; ch(); }),
+        }), tb.id, (id) => { const gg = c.groups[gi]; gg.turbineId = id; gg.generatorId = 'auto'; gg.transformerId = 'auto'; delete gg.design; delete gg.genDesign; ch(); }),
+        design: () => turbineDesign(),
         maint: () => maintenance(),
       },
+      live: () => turbineResults(),
     };
   }
 
@@ -174,7 +182,7 @@ function describe(r) {
     const gen = g.generator;
     const sync = g.steps.find((s) => s.id === 'syncSpeed');
     return {
-      title: gen.auto ? `${t('ui.autoShort')} · ${fmt(gen.ratedMVA, 0)} MVA` : genLabel(gen),
+      title: (gen.auto ? `${t('ui.autoShort')} · ${fmt(gen.ratedMVA, 0)} MVA` : genLabel(gen)) + (gen.custom ? ` · ${t('design.modified')}` : ''),
       ref: gen.reference ? `${t('ui.reference')} · ${gen.reference}` : t('ui.typical'),
       studio: { kind, rpm: sync?.value ?? 0, running: g.running > 0 },
       gauges: [
@@ -191,16 +199,18 @@ function describe(r) {
           kv([['S', `${fmt(gen.ratedMVA, 1)} MVA`], [t('ui.powerFactor'), fmt(gen.powerFactor, 2)], ['P max', fmtP(gen.ratedMVA * gen.powerFactor)], [t('ui.poles'), gen.poles], [t('ui.frequency'), `${gen.frequency ?? c.frequency} Hz`], [t('ui.voltage'), `${gen.voltage_kV} kV`], [t('ui.peakEff'), `${fmt(gen.efficiency * 100, 1)} %`], gen.cooling ? [t('ui.cooling'), gen.cooling] : null]),
           group(), sourcesBlock(gen.sources)],
         calc: () => calcList(stepsFor(g.steps, ['syncSpeed', 'generatorOutput'])),
-        replace: () => replaceTable(trials([{ id: 'auto', name: t('ui.autoShort'), spec: t('ui.auto') }, ...CATALOG.generators.map((x) => ({ id: x.id, name: `${fmt(x.ratedMVA, 0)} MVA`, spec: `${x.poles} p · ${x.voltage_kV} kV · ${x.frequency ?? 50} Hz${x.reference ? ` · ${x.reference}` : ''}` }))], (cfg, id) => { cfg.groups[gi].generatorId = id; }), c.groups[gi].generatorId ?? 'auto', (id) => { c.groups[gi].generatorId = id; ch(); }),
+        replace: () => replaceTable(trials([{ id: 'auto', name: t('ui.autoShort'), spec: t('ui.auto') }, ...CATALOG.generators.map((x) => ({ id: x.id, name: `${fmt(x.ratedMVA, 0)} MVA`, spec: `${x.poles} p · ${x.voltage_kV} kV · ${x.frequency ?? 50} Hz${x.reference ? ` · ${x.reference}` : ''}` }))], (cfg, id) => { cfg.groups[gi].generatorId = id; }), c.groups[gi].generatorId ?? 'auto', (id) => { c.groups[gi].generatorId = id; delete c.groups[gi].genDesign; ch(); }),
+        design: () => generatorDesign(),
         maint: () => maintenance(),
       },
+      live: () => generatorResults(),
     };
   }
 
   if (kind === 'transformer') {
     const tr = g.transformer;
     return {
-      title: tr.auto ? `${t('ui.autoShort')} · ${trLabel(tr)}` : trLabel(tr),
+      title: (tr.auto ? `${t('ui.autoShort')} · ${trLabel(tr)}` : trLabel(tr)) + (tr.custom ? ` · ${t('design.modified')}` : ''),
       ref: t('ui.typical'),
       studio: { kind },
       gauges: [
@@ -217,9 +227,11 @@ function describe(r) {
           kv([['S', `${fmt(tr.ratedMVA, 1)} MVA`], [t('ui.ratio'), `${tr.lv_kV} / ${tr.hv_kV} kV`], [t('ui.noLoadLoss'), `${fmt(tr.noLoadLoss_pct, 3)} %`], [t('ui.loadLoss'), `${fmt(tr.loadLoss_pct, 2)} %`], tr.cooling ? [t('ui.cooling'), tr.cooling] : null]),
           group(), sourcesBlock(tr.sources ?? ['iec60076', 'typical'])],
         calc: () => calcList(stepsFor(g.steps, ['transformerOutput', 'hotSpot', 'agingRate'])),
-        replace: () => replaceTable(trials([{ id: 'auto', name: t('ui.autoShort'), spec: t('ui.auto') }, ...CATALOG.transformers.map((x) => ({ id: x.id, name: `${fmt(x.ratedMVA, 0)} MVA`, spec: `${x.lv_kV}/${x.hv_kV} kV · ${x.cooling}` }))], (cfg, id) => { cfg.groups[gi].transformerId = id; }), c.groups[gi].transformerId ?? 'auto', (id) => { c.groups[gi].transformerId = id; ch(); }),
+        replace: () => replaceTable(trials([{ id: 'auto', name: t('ui.autoShort'), spec: t('ui.auto') }, ...CATALOG.transformers.map((x) => ({ id: x.id, name: `${fmt(x.ratedMVA, 0)} MVA`, spec: `${x.lv_kV}/${x.hv_kV} kV · ${x.cooling}` }))], (cfg, id) => { cfg.groups[gi].transformerId = id; }), c.groups[gi].transformerId ?? 'auto', (id) => { c.groups[gi].transformerId = id; delete c.groups[gi].trDesign; ch(); }),
+        design: () => transformerDesign(),
         maint: () => maintenance(),
       },
+      live: () => transformerResults(),
     };
   }
 
@@ -376,5 +388,156 @@ function maintenance() {
         el('div', { class: 'mt-k' }, el('b', {}, x.label), el('span', {}, isFinite(x.years) ? `${t('ui.every')} ${fmt(x.years, 1)} ${t('ui.years')}${x.sub ? ` · ${x.sub}` : ''}` : '—')),
         el('div', { class: 'mt-track' }, ticks));
     }), el('div', { class: 'mt-row' }, el('div', { class: 'mt-k' }), axis)),
+  ];
+}
+
+// ---------- "Structure" tab: re-dimension the equipment and compare with the original ----------
+
+function baseTurbine() { return CATALOG.turbines.find((x) => x.id === state.config.groups[gi].turbineId); }
+
+/** Plant computed without the user's changes to this group (the reference to compare with). */
+function original(keys) {
+  const cfg = structuredClone(state.config);
+  for (const k of keys) delete cfg.groups[gi][k];
+  return computePlant(cfg, CATALOG);
+}
+
+/** Before / after table. rows: [label, before, after, unit, digits, better ('up' | 'down' | null)] */
+function compareRows(rows) {
+  return el('table', { class: 'cmp' },
+    el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, t('design.before')), el('th', {}, t('design.after')), el('th', {}, 'Δ'))),
+    el('tbody', {}, rows.filter(Boolean).map(([k, a, b, u, dg = 1, better = 'up']) => {
+      const isNum = typeof a === 'number' && typeof b === 'number';
+      const dlt = isNum ? b - a : null;
+      const rel = isNum && Math.abs(a) > 1e-9 ? dlt / Math.abs(a) : null;
+      const cls = !isNum || Math.abs(dlt) < 1e-9 || !better ? '' : (dlt > 0) === (better === 'up') ? 'up' : 'down';
+      const f = (v) => (typeof v === 'number' ? fmt(v, dg) : v ?? '—');
+      return el('tr', { class: cls },
+        el('th', {}, k),
+        el('td', {}, f(a), u ? el('small', {}, ` ${u}`) : null),
+        el('td', {}, el('b', {}, f(b)), u ? el('small', {}, ` ${u}`) : null),
+        el('td', {}, isNum && Math.abs(dlt) > 1e-9 ? (rel != null && rel > 9 ? `× ${fmt(b / a, b / a > 100 ? 0 : 1)}` : `${dlt > 0 ? '+' : '−'}${rel != null ? fmt(Math.abs(rel) * 100, 1) + ' %' : fmt(Math.abs(dlt), dg)}`) : ''));
+    })));
+}
+
+function verdict(r, g) {
+  const list = [...g.flags, ...r.flags].filter((f) => f.level === 'danger' || f.level === 'warn');
+  return list.length ? el('div', { class: 'flags' }, list.slice(0, 4).map(flagBlock)) : el('p', { class: 'flag pro' }, el('b', {}, '✓'), el('span', {}, t('design.allGood')));
+}
+
+function designShell(intro, fields, live, reset, changed) {
+  return [
+    el('p', { class: 'lede' }, intro),
+    el('div', { class: 'design-head' }, el('h3', { class: 'eyebrow' }, t('design.params')), changed ? el('button', { type: 'button', class: 'btn ghost', onclick: reset }, t('design.reset')) : el('span', { class: 'muted small' }, t('design.unchanged'))),
+    el('div', { class: 'fields' }, fields),
+    el('h3', { class: 'eyebrow' }, t('design.effect')),
+    el('div', { class: 'live-out' }, live),
+  ];
+}
+
+function turbineDesign() {
+  const gg = state.config.groups[gi];
+  const base = baseTurbine();
+  const tb = state.result.groups[gi].turbine;
+  const f = state.config.frequency ?? 50;
+  const dd = { D: tb.runnerDiameter_m, H: tb.ratedHead_m, jets: tb.jets, hs: tb.settingHeight_m };
+  const set = () => { gg.design = { ...(gg.design || {}), D: dd.D, H: dd.H, ...(base.jets ? { jets: dd.jets } : {}), ...(base.settingHeight_m != null ? { hs: dd.hs } : {}) }; delete gg.design.poles; gg.generatorId = gg.generatorId === 'auto' || !gg.generatorId ? 'auto' : gg.generatorId; recompute(); };
+  const r2 = (x) => Math.round(x * 100) / 100;
+  const fields = [
+    numField(t('design.runnerD'), dd, 'D', { unit: 'm', step: 0.05, min: 0.1, slider: [r2(base.runnerDiameter_m * 0.5), r2(base.runnerDiameter_m * 1.8), 0.01], onChange: set }),
+    numField(t('design.designHead'), dd, 'H', { unit: 'm', step: 1, min: 1, slider: [Math.round(base.headRange_m[0] * 0.5), Math.round(base.headRange_m[1] * 1.4), 1], onChange: set }),
+    base.jets ? numField(t('ui.jets'), dd, 'jets', { step: 1, min: 1, max: 6, slider: [1, 6, 1], onChange: set }) : null,
+    base.settingHeight_m != null ? numField(t('design.setting'), dd, 'hs', { unit: 'm', step: 0.5, slider: [Math.min(-80, base.settingHeight_m * 2), 10, 0.5], onChange: set }) : null,
+  ];
+  if (!base.gearbox) {
+    const pIdeal = polesForSpeed(f, tb.idealSpeed_rpm ?? tb.ratedSpeed_rpm);
+    const opts = [];
+    for (let p = Math.max(2, pIdeal - 8); p <= pIdeal + 8; p += 2) opts.push({ value: String(p), label: `${p} p · ${fmt(120 * f / p, 1)} rpm${p === pIdeal ? ` (${t('design.recommended')})` : ''}` });
+    fields.push(selectField(t('design.speed'), String(tb.designPoles ?? polesForSpeed(f, tb.ratedSpeed_rpm)), opts, (v) => { set(); gg.design.poles = +v; recompute(); }));
+  }
+  return designShell(t('design.turbineIntro'), fields, turbineResults(), () => { delete gg.design; recompute(); }, !!gg.design);
+}
+
+function turbineResults() {
+  const r = state.result, g = r.groups[gi], tb = g.turbine;
+  const o = original(['design']), og = o.groups[gi], ob = og.turbine;
+  const u = (x) => (Math.PI * x.runnerDiameter_m * x.ratedSpeed_rpm) / 60;
+  return [
+    compareRows([
+      [t('ui.ratedPower'), ob.ratedPower_MW, tb.ratedPower_MW, 'MW', 1],
+      [t('ui.ratedFlow'), og.Qr, g.Qr, 'm³/s', 1, null],
+      [t('ui.speed'), ob.ratedSpeed_rpm, tb.ratedSpeed_rpm, 'rpm', 1, null],
+      [t('design.peripheral'), u(ob), u(tb), 'm/s', 1, 'down'],
+      ['n_s', og.ns, g.ns, '', 0, null],
+      [t('design.cavMargin'), og.cavMargin, g.cavMargin, 'σ', 3, 'up'],
+      [t('design.runaway'), og.runaway, g.runaway, 'rpm', 0, 'down'],
+      [t('ui.turbineEff'), og.etaT * 100, g.etaT * 100, '%', 1],
+      [t('ui.delivered'), o.delivered, r.delivered, 'MW', 1],
+    ]),
+    verdict(r, g),
+    el('p', { class: 'muted small' }, t('design.turbineNote')),
+  ];
+}
+
+function generatorDesign() {
+  const gg = state.config.groups[gi];
+  const gen = state.result.groups[gi].generator;
+  const f = state.config.frequency ?? 50;
+  const dd = { ratedMVA: gen.ratedMVA, powerFactor: gen.powerFactor, voltage_kV: gen.voltage_kV };
+  const set = () => { gg.genDesign = { ...(gg.genDesign || {}), ...dd }; recompute(); };
+  const opts = [];
+  for (let p = 2; p <= 96; p += 2) opts.push({ value: String(p), label: `${p} · ${fmt(120 * f / p, 1)} rpm` });
+  return designShell(t('design.generatorIntro'), [
+    selectField(t('ui.poles'), String(gen.poles), opts, (v) => { gg.genDesign = { ...(gg.genDesign || {}), ...dd, poles: +v }; recompute(); }),
+    numField(t('design.mva'), dd, 'ratedMVA', { unit: 'MVA', step: 1, min: 0.1, slider: [Math.max(1, Math.round(gen.ratedMVA * 0.4)), Math.round(gen.ratedMVA * 2), 1], onChange: set }),
+    numField(t('ui.powerFactor'), dd, 'powerFactor', { step: 0.01, min: 0.6, max: 1, slider: [0.75, 1, 0.01], onChange: set }),
+    selectField(t('ui.voltage'), String(gen.voltage_kV), [3.3, 6.6, 10.5, 11, 13.8, 15.75, 18, 20, 24].map((v) => ({ value: String(v), label: `${v} kV` })), (v) => { dd.voltage_kV = +v; set(); }),
+  ], generatorResults(), () => { delete gg.genDesign; recompute(); }, !!gg.genDesign);
+}
+
+function generatorResults() {
+  const r = state.result, g = r.groups[gi], gen = g.generator;
+  const o = original(['genDesign']), og = o.groups[gi], ogen = og.generator;
+  const f = state.config.frequency ?? 50;
+  return [
+    compareRows([
+      [t('ui.poles'), ogen.poles, gen.poles, '', 0, null],
+      [t('ui.syncSpeed'), 120 * (ogen.frequency ?? f) / ogen.poles, 120 * (gen.frequency ?? f) / gen.poles, 'rpm', 1, null],
+      ['P max', ogen.ratedMVA * ogen.powerFactor, gen.ratedMVA * gen.powerFactor, 'MW', 1],
+      [t('ui.load'), og.genLoad * 100, g.genLoad * 100, '%', 0, 'down'],
+      [t('ui.voltage'), ogen.voltage_kV, gen.voltage_kV, 'kV', 1, null],
+      [t('ui.electricPower'), og.electric, g.electric, 'MW', 1],
+      [t('ui.delivered'), o.delivered, r.delivered, 'MW', 1],
+    ]),
+    verdict(r, g),
+    el('p', { class: 'muted small' }, t('design.generatorNote', { n: fmt(g.turbine.ratedSpeed_rpm, 1) })),
+  ];
+}
+
+function transformerDesign() {
+  const gg = state.config.groups[gi];
+  const tr = state.result.groups[gi].transformer;
+  const dd = { ratedMVA: tr.ratedMVA, lv_kV: tr.lv_kV, hv_kV: tr.hv_kV, loadLoss_pct: tr.loadLoss_pct };
+  const set = () => { gg.trDesign = { ...(gg.trDesign || {}), ...dd }; recompute(); };
+  return designShell(t('design.transformerIntro'), [
+    numField(t('design.mva'), dd, 'ratedMVA', { unit: 'MVA', step: 1, min: 0.1, slider: [Math.max(1, Math.round(tr.ratedMVA * 0.4)), Math.round(tr.ratedMVA * 2), 1], onChange: set }),
+    selectField(t('design.lv'), String(tr.lv_kV), [3.3, 6.6, 10.5, 11, 13.8, 15.75, 18, 20, 24].map((v) => ({ value: String(v), label: `${v} kV` })), (v) => { dd.lv_kV = +v; set(); }),
+    selectField(t('design.hv'), String(tr.hv_kV), [20, 63, 90, 150, 225, 400].map((v) => ({ value: String(v), label: `${v} kV` })), (v) => { dd.hv_kV = +v; set(); }),
+    numField(t('ui.loadLoss'), dd, 'loadLoss_pct', { unit: '%', step: 0.01, min: 0.05, slider: [0.1, 0.8, 0.01], onChange: set }),
+  ], transformerResults(), () => { delete gg.trDesign; recompute(); }, !!gg.trDesign);
+}
+
+function transformerResults() {
+  const r = state.result, g = r.groups[gi];
+  const o = original(['trDesign']), og = o.groups[gi];
+  return [
+    compareRows([
+      [t('ui.load'), og.trLoad * 100, g.trLoad * 100, '%', 0, 'down'],
+      [t('ui.hotSpotT'), og.hotSpot, g.hotSpot, '°C', 0, 'down'],
+      [t('ui.agingV'), og.aging, g.aging, '×', 2, 'down'],
+      [t('ui.losses'), (og.electric - og.output) * 1000, (g.electric - g.output) * 1000, 'kW', 0, 'down'],
+      [t('ui.delivered'), o.delivered, r.delivered, 'MW', 1],
+    ]),
+    verdict(r, g),
   ];
 }
