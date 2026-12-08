@@ -1,0 +1,21 @@
+{
+  "name": "simulateur-hydro",
+  "version": "1.0.0",
+  "description": "Simulateur 3D de production hydroelectrique",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.8"
+  }
+}
